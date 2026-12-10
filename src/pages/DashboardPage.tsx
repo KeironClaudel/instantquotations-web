@@ -148,23 +148,24 @@ export function DashboardPage() {
           {failed ? <p className="dashboard-empty" role="alert">{es ? "No se pudo cargar el resumen." : "Unable to load the overview."}</p> :
             !data ? <SkeletonRows count={5} /> :
               data.recent.length === 0 ? <div className="dashboard-empty"><Icon name="document" /><p>{es ? "Tus cotizaciones aparecerán aquí." : "Your quotations will appear here."}</p></div> :
-                <>
-                <div className="dashboard-recent-head" aria-hidden="true">
-                  <span>{es ? "Cotización" : "Quotation"}</span><span>{es ? "Fecha" : "Date"}</span>
-                  <span>{es ? "Estado" : "Status"}</span><span>Total</span>
-                </div>
-                <ul className="dashboard-recent-list">
-                  {data.recent.map(item => (
-                    <li key={item.id}><Link className="recent-row" to={"/app/proforms/" + item.id}>
-                      <span className="recent-document"><Icon name="document" /></span>
-                      <span className="recent-name"><strong>{item.clientName}</strong><small>{item.number}</small></span>
-                      <time className="recent-date" dateTime={item.issuedAtUtc}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.issuedAtUtc))}</time>
-                      <span className={"status-pill " + getProformStatusBadgeClassName(item.status)}><i />{getProformStatusLabel(item.status, t)}</span>
-                      <strong className="recent-amount">{formatMoney(item.total, item.currency, locale)}</strong>
-                      <Icon name="arrow" />
-                    </Link></li>
-                  ))}
-                </ul></>}
+                <div className="dashboard-recent">
+                  <div className="dashboard-recent-head" aria-hidden="true">
+                    <span>{es ? "Cotización" : "Quotation"}</span><span>{es ? "Fecha" : "Date"}</span>
+                    <span>{es ? "Estado" : "Status"}</span><span>Total</span>
+                  </div>
+                  <ul className="dashboard-recent-list">
+                    {data.recent.map(item => (
+                      <li key={item.id}><Link className="recent-row" to={"/app/proforms/" + item.id}>
+                        <span className="recent-document"><Icon name="document" /></span>
+                        <span className="recent-name"><strong>{item.clientName}</strong><small>{item.number}</small></span>
+                        <time className="recent-date" dateTime={item.issuedAtUtc}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.issuedAtUtc))}</time>
+                        <span className={"status-pill " + getProformStatusBadgeClassName(item.status)}><i />{getProformStatusLabel(item.status, t)}</span>
+                        <strong className="recent-amount">{formatMoney(item.total, item.currency, locale)}</strong>
+                        <Icon name="arrow" />
+                      </Link></li>
+                    ))}
+                  </ul>
+                </div>}
         </section>
         <section className="app-card dashboard-status">
           <h2 className="app-section-heading">{es ? "Por estado" : "By status"}</h2><p>{monthLabel}</p>
