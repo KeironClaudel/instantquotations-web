@@ -1001,7 +1001,7 @@ html.dark .app-page-badge { color: #a4ceff; background: #10294b; }
 .preview-row span { border-radius: 50%; background: #2458ba; padding: 5px 8px; }
 .preview-row i { background: #13294a; width: 30px; height: 6px; margin-left: auto; border-radius: 4px; }
 .login-shell .app-auth-card { padding: 46px 32px; align-content: center; }
-.login-shell .app-auth-card h2 { font-size: 32px; margin-top: 18px; }
+.login-shell .login-form-title { font-size: 32px; margin-top: 18px; }
 .login-shell .app-auth-form { gap: 22px; margin-top: 32px; }
 .login-shell .app-auth-form a { text-decoration: none; }
 .welcome-link, .welcome-start { display: none; }
@@ -1028,7 +1028,7 @@ html.dark .app-page-badge { color: #a4ceff; background: #10294b; }
   .login-shell .app-auth-hero { display: none; }
   .login-shell .app-auth-card { border: 0; border-radius: 0; box-shadow: none; background: transparent; padding: 36px 0 0; }
   .login-shell .login-badge { display: none; }
-  .login-shell .app-auth-card h2 { margin: 0; font-size: 32px; }
+  .login-shell .login-form-title { margin: 0; font-size: 32px; }
   .login-shell .app-auth-card .mb-6 > p { font-size: 16px; line-height: 1.6; }
   .login-shell .app-auth-form { margin-top: 34px; }
   .welcome-link { display: block; color: var(--ip-primary); font-size: 14px; margin: 24px auto 0; min-height: 44px; }

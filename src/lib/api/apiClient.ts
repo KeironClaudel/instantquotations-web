@@ -10,10 +10,7 @@ import {
 } from "@/lib/api/apiErrors";
 
 const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-const apiBaseUrl =
-  configuredApiBaseUrl && configuredApiBaseUrl.length > 0
-    ? configuredApiBaseUrl.replace(/\/+$/, "")
-    : "/";
+const apiBaseUrl = configuredApiBaseUrl?.replace(/\/+$/, "") || "/";
 
 declare module "axios" {
   interface AxiosRequestConfig {

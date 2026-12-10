@@ -1,3 +1,4 @@
+import { CompanyDocumentPreview } from "@/components/ui/CompanyDocumentPreview";
 import { Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useOnboardingCompanyPage } from "@/hooks/pages/company/useOnboardingCompanyPage";
@@ -60,8 +61,8 @@ export function OnboardingCompanyPage() {
 
           <div className="grid gap-4">
             <div>
-              <label className="app-label">{t("common.labels.displayName")}</label>
-              <input
+              <label htmlFor="company-onboarding-display-name" className="app-label">{t("common.labels.displayName")}</label>
+              <input id="company-onboarding-display-name"
                 className={inputClassName}
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
@@ -71,8 +72,8 @@ export function OnboardingCompanyPage() {
             </div>
 
             <div>
-              <label className="app-label">{t("pages.onboardingCompany.taxPercentage")}</label>
-              <input
+              <label htmlFor="company-onboarding-tax-percentage" className="app-label">{t("pages.onboardingCompany.taxPercentage")}</label>
+              <input id="company-onboarding-tax-percentage"
                 type="number"
                 min="0"
                 max="100"
@@ -85,8 +86,8 @@ export function OnboardingCompanyPage() {
             </div>
 
             <div>
-              <label className="app-label">{t("pages.onboardingCompany.currencySymbol")}</label>
-              <input
+              <label htmlFor="company-onboarding-currency-symbol" className="app-label">{t("pages.onboardingCompany.currencySymbol")}</label>
+              <input id="company-onboarding-currency-symbol"
                 className={inputClassName}
                 value={currencySymbol}
                 onChange={(event) => setCurrencySymbol(event.target.value)}
@@ -96,8 +97,8 @@ export function OnboardingCompanyPage() {
             </div>
 
             <div>
-              <label className="app-label">{t("pages.onboardingCompany.taxLabel")}</label>
-              <input
+              <label htmlFor="company-onboarding-tax-label" className="app-label">{t("pages.onboardingCompany.taxLabel")}</label>
+              <input id="company-onboarding-tax-label"
                 className={inputClassName}
                 value={taxLabel}
                 onChange={(event) => setTaxLabel(event.target.value)}
@@ -106,8 +107,8 @@ export function OnboardingCompanyPage() {
             </div>
 
             <div>
-              <label className="app-label">{t("pages.onboardingCompany.logoOptional")}</label>
-              <input
+              <label htmlFor="company-onboarding-logo-optional" className="app-label">{t("pages.onboardingCompany.logoOptional")}</label>
+              <input id="company-onboarding-logo-optional"
                 type="file"
                 accept=".png,.jpg,.jpeg,.webp"
                 className={inputClassName}
@@ -146,32 +147,13 @@ export function OnboardingCompanyPage() {
             {t("pages.onboardingCompany.livePreviewDescription")}
           </p>
 
-          <div className="mt-5 rounded-3xl bg-slate-100 p-4 dark:bg-slate-950">
-            <div className="rounded-3xl bg-slate-900 p-5 text-white">
-              <div className="text-xs uppercase tracking-wide text-white/70">
-                {preview.numberPreview}
-              </div>
-
-              <div className="mt-2 text-2xl font-semibold">{preview.displayName}</div>
-
-              <div className="mt-5 grid gap-3">
-                <div className="rounded-2xl bg-white/10 px-4 py-3">
-                  <div className="text-xs uppercase tracking-wide text-white/70">
-                    {t("common.finance.tax")}
-                  </div>
-                  <div className="mt-1 font-medium">
-                    {preview.taxLabel} ({preview.tax}%)
-                  </div>
-                </div>
-
-                <div className="rounded-2xl bg-white/10 px-4 py-3">
-                  <div className="text-xs uppercase tracking-wide text-white/70">
-                    {t("common.finance.currency")}
-                  </div>
-                  <div className="mt-1 font-medium">{preview.currency}</div>
-                </div>
-              </div>
-            </div>
+          <div className="mt-5">
+            <CompanyDocumentPreview
+              number={preview.numberPreview}
+              name={preview.displayName}
+              tax={preview.taxLabel + " (" + preview.tax + "%)"}
+              currency={preview.currency}
+            />
           </div>
         </section>
       </div>

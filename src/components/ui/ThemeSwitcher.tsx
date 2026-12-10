@@ -51,9 +51,7 @@ export function ThemeSwitcher({
       <span
         className={[
           "inline-flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-300 ease-out",
-          isDark
-            ? "bg-white text-slate-950 shadow-sm"
-            : "bg-slate-950 text-white shadow-sm dark:bg-white dark:text-slate-950",
+          "bg-[var(--ip-primary-soft)] text-[var(--ip-primary)] shadow-sm",
         ].join(" ")}
       >
         <span

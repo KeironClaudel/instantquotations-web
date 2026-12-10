@@ -36,7 +36,7 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
         aria-hidden="true"
         className={[
           "pointer-events-none absolute inset-y-1 z-0 rounded-xl transition-all duration-300 ease-out",
-          "bg-slate-950 shadow-sm dark:bg-white",
+          "bg-[var(--workspace-cta-bg)] shadow-sm",
         ].join(" ")}
         style={{
           width: "calc(50% - 0.25rem)",
@@ -60,8 +60,8 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
                 ? "rounded-xl px-0 py-1.5 text-sm font-bold text-center transition-all duration-300 ease-out"
                 : "rounded-xl px-3 py-1.5 text-sm font-bold text-center transition-all duration-300 ease-out",
               isActive
-                ? "translate-y-0 scale-100 text-white dark:text-slate-950"
-                : "translate-y-0 scale-[0.98] text-[var(--ip-text-soft)] hover:bg-[var(--ip-primary-soft)] hover:text-[var(--ip-primary)] hover:scale-100 dark:hover:text-white",
+                ? "translate-y-0 scale-100 text-[var(--workspace-cta-text)]"
+                : "translate-y-0 scale-[0.98] text-[var(--ip-text-soft)] hover:bg-[var(--ip-primary-soft)] hover:text-[var(--ip-primary)] hover:scale-100",
             ].join(" ")}
             title={t(option.labelKey)}
             aria-label={t(option.labelKey)}

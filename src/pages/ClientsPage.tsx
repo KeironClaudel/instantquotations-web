@@ -189,16 +189,8 @@ export function ClientsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-1 sm:px-0">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="app-page-head mb-0">
-          <div className="app-page-badge">{t("components.appShell.clients")}</div>
-          <div className="mt-3">
-            <SectionHeader
-              title={t("pages.clients.title")}
-              description={t("pages.clients.description")}
-            />
-          </div>
-        </div>
+      <div className="app-page-head flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <SectionHeader title={t("pages.clients.title")} description={t("pages.clients.description")} />
 
         <Link to="/app/clients/new" className="app-button-primary">
           <span aria-hidden="true">＋</span>{t("pages.clients.newClient")}
@@ -207,6 +199,7 @@ export function ClientsPage() {
 
       {feedback ? (
         <div
+          role={feedback.type === "success" ? "status" : "alert"}
           className={`mb-6 rounded-2xl px-4 py-3.5 text-sm shadow-sm ${
             feedback.type === "success"
               ? "app-feedback-success"
@@ -220,7 +213,7 @@ export function ClientsPage() {
       <div className={`grid gap-6 ${selectedClient ? "xl:grid-cols-[0.95fr_1.05fr]" : ""}`}>
         <section className="app-card p-5 sm:p-6">
           <div className="mb-4">
-            <label htmlFor="client-search" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">{t("pages.clients.search")}</label>
+            <label htmlFor="client-search" className="mb-1 block text-sm font-medium text-[var(--ip-text)]">{t("pages.clients.search")}</label>
             <input
               className={inputClassName}
               id="client-search"
@@ -246,27 +239,24 @@ export function ClientsPage() {
                     key={client.id}
                     type="button"
                     onClick={() => handleSelectClient(client)}
-                    className={`w-full rounded-3xl border p-4 text-left shadow-sm transition ${
-                      isSelected
-                        ? "border-slate-900 bg-slate-900 text-white"
-                        : "border-slate-200 bg-slate-50 hover:bg-white dark:border-slate-700 dark:bg-slate-950 dark:hover:bg-slate-800"
-                    }`}
+                    aria-pressed={isSelected}
+                    className="client-list-option"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <div className={`font-semibold ${isSelected ? "text-white" : "text-slate-900 dark:text-slate-100"}`}>
+                        <div className="font-semibold">
                           {client.name}
                         </div>
-                        <div className={`mt-1 text-sm ${isSelected ? "text-slate-200" : "text-slate-500 dark:text-slate-400"}`}>
+                        <div className="client-list-meta mt-1 text-sm">
                           {client.email || t("common.defaults.noEmail")}
                         </div>
-                        <div className={`mt-1 text-sm ${isSelected ? "text-slate-200" : "text-slate-500 dark:text-slate-400"}`}>
+                        <div className="client-list-meta mt-1 text-sm">
                           {client.phone || t("common.defaults.noPhone")}
                         </div>
                       </div>
 
                       {client.identificationNumber ? (
-                        <div className={`text-xs ${isSelected ? "text-slate-200" : "text-slate-500 dark:text-slate-400"}`}>
+                        <div className="client-list-meta text-xs">
                           {client.identificationNumber}
                         </div>
                       ) : null}
@@ -280,18 +270,18 @@ export function ClientsPage() {
 
         {selectedClient ? <section className="app-card p-5 sm:p-6">
           <div className="mb-5">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+            <h2 className="text-xl font-semibold tracking-tight text-[var(--ip-text)]">
               {selectedClient ? t("pages.clients.editClient") : t("pages.clients.createClient")}
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            <p className="mt-1 text-sm text-[var(--ip-text-soft)]">
               {t("pages.clients.formDescription")}
             </p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="md:col-span-2">
-              <label className="mb-1 block text-sm font-medium">{t("pages.clients.clientName")}</label>
-              <input
+              <label htmlFor="client-edit-client-name" className="mb-1 block text-sm font-medium">{t("pages.clients.clientName")}</label>
+              <input id="client-edit-client-name"
                 className={inputClassName}
                 value={form.name}
                 onChange={(event) => updateForm("name", event.target.value)}
@@ -303,8 +293,8 @@ export function ClientsPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium">{t("pages.clients.clientEmail")}</label>
-              <input
+              <label htmlFor="client-edit-client-email" className="mb-1 block text-sm font-medium">{t("pages.clients.clientEmail")}</label>
+              <input id="client-edit-client-email"
                 type="email"
                 className={inputClassName}
                 value={form.email}
@@ -316,8 +306,8 @@ export function ClientsPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium">{t("pages.clients.clientPhone")}</label>
-              <input
+              <label htmlFor="client-edit-client-phone" className="mb-1 block text-sm font-medium">{t("pages.clients.clientPhone")}</label>
+              <input id="client-edit-client-phone"
                 className={inputClassName}
                 value={form.phone}
                 onChange={(event) => updateForm("phone", event.target.value)}
@@ -328,8 +318,8 @@ export function ClientsPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium">{t("pages.clients.identificationType")}</label>
-              <select
+              <label htmlFor="client-edit-identification-type" className="mb-1 block text-sm font-medium">{t("pages.clients.identificationType")}</label>
+              <select id="client-edit-identification-type"
                 className={inputClassName}
                 value={form.identificationType}
                 onChange={(event) =>
@@ -347,8 +337,8 @@ export function ClientsPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium">{t("pages.clients.identificationNumber")}</label>
-              <input
+              <label htmlFor="client-edit-identification-number" className="mb-1 block text-sm font-medium">{t("pages.clients.identificationNumber")}</label>
+              <input id="client-edit-identification-number"
                 className={inputClassName}
                 value={form.identificationNumber}
                 onChange={(event) => updateForm("identificationNumber", event.target.value)}

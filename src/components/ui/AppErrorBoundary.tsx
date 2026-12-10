@@ -1,4 +1,6 @@
 import React, { type PropsWithChildren, type ReactNode } from "react";
+import i18n from "@/lib/i18n";
+import { Icon } from "@/components/ui/Icon";
 
 type AppErrorBoundaryProps = PropsWithChildren<{
   fallback?: ReactNode;
@@ -36,25 +38,18 @@ export class AppErrorBoundary extends React.Component<
     if (this.state.error) {
       return (
         this.props.fallback ?? (
-          <div className="app-system-screen">
-            <div className="app-system-card">
-              <span className="app-page-badge">Unexpected application error</span>
-              <h1 className="app-page-title">Something went wrong while rendering the app.</h1>
-              <p className="app-page-copy">
-                We logged the error in the console for now. Try again to recover the
-                interface without reloading the whole browser tab.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={this.handleReset}
-                  className="app-button-primary"
-                >
-                  Try again
+          <main className="app-system-screen">
+            <section className="app-system-card" aria-labelledby="app-error-title">
+              <span className="app-system-icon"><Icon name="document" /></span>
+              <h1 id="app-error-title" className="app-page-title">{i18n.t("components.system.errorTitle")}</h1>
+              <p className="app-page-copy">{i18n.t("components.system.errorDescription")}</p>
+              <div className="app-system-actions">
+                <button type="button" onClick={this.handleReset} className="app-button-primary">
+                  {i18n.t("components.system.retry")}
                 </button>
               </div>
-            </div>
-          </div>
+            </section>
+          </main>
         )
       );
     }

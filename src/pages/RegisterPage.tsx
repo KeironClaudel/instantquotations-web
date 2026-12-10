@@ -1,3 +1,4 @@
+import { CompanyDocumentPreview } from "@/components/ui/CompanyDocumentPreview";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRegisterPage } from "@/hooks/pages/auth/useRegisterPage";
@@ -52,8 +53,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("pages.register.companyName")}</label>
-                <input
+                <label htmlFor="company-register-company-name" className="mb-1 block text-sm font-medium">{t("pages.register.companyName")}</label>
+                <input id="company-register-company-name"
                   className={inputClassName}
                   value={form.companyName}
                   onChange={(event) => updateField("companyName", event.target.value)}
@@ -62,8 +63,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.register.companySlug")}</label>
-                <input
+                <label htmlFor="company-register-company-slug" className="mb-1 block text-sm font-medium">{t("pages.register.companySlug")}</label>
+                <input id="company-register-company-slug"
                   className={inputClassName}
                   value={form.companySlug}
                   onChange={(event) => updateField("companySlug", event.target.value)}
@@ -72,8 +73,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.displayName")}</label>
-                <input
+                <label htmlFor="company-register-display-name" className="mb-1 block text-sm font-medium">{t("common.labels.displayName")}</label>
+                <input id="company-register-display-name"
                   className={inputClassName}
                   value={form.displayName}
                   onChange={(event) => updateField("displayName", event.target.value)}
@@ -82,8 +83,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.legalName")}</label>
-                <input
+                <label htmlFor="company-register-legal-name" className="mb-1 block text-sm font-medium">{t("common.labels.legalName")}</label>
+                <input id="company-register-legal-name"
                   className={inputClassName}
                   value={form.legalName}
                   onChange={(event) => updateField("legalName", event.target.value)}
@@ -91,8 +92,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.register.companyEmail")}</label>
-                <input
+                <label htmlFor="company-register-company-email" className="mb-1 block text-sm font-medium">{t("pages.register.companyEmail")}</label>
+                <input id="company-register-company-email"
                   type="email"
                   className={inputClassName}
                   value={form.companyEmail}
@@ -101,8 +102,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.phone")}</label>
-                <input
+                <label htmlFor="company-register-phone" className="mb-1 block text-sm font-medium">{t("common.labels.phone")}</label>
+                <input id="company-register-phone"
                   className={inputClassName}
                   value={form.companyPhone}
                   onChange={(event) => updateField("companyPhone", event.target.value)}
@@ -110,8 +111,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.website")}</label>
-                <input
+                <label htmlFor="company-register-website" className="mb-1 block text-sm font-medium">{t("common.labels.website")}</label>
+                <input id="company-register-website"
                   className={inputClassName}
                   value={form.companyWebsite}
                   onChange={(event) => updateField("companyWebsite", event.target.value)}
@@ -119,8 +120,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.address")}</label>
-                <input
+                <label htmlFor="company-register-address" className="mb-1 block text-sm font-medium">{t("common.labels.address")}</label>
+                <input id="company-register-address"
                   className={inputClassName}
                   value={form.companyAddress}
                   onChange={(event) => updateField("companyAddress", event.target.value)}
@@ -136,8 +137,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("pages.register.ownerFullName")}</label>
-                <input
+                <label htmlFor="company-register-owner-full-name" className="mb-1 block text-sm font-medium">{t("pages.register.ownerFullName")}</label>
+                <input id="company-register-owner-full-name"
                   className={inputClassName}
                   value={form.ownerFullName}
                   onChange={(event) => updateField("ownerFullName", event.target.value)}
@@ -146,8 +147,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.register.ownerEmail")}</label>
-                <input
+                <label htmlFor="company-register-owner-email" className="mb-1 block text-sm font-medium">{t("pages.register.ownerEmail")}</label>
+                <input id="company-register-owner-email"
                   type="email"
                   className={inputClassName}
                   value={form.ownerEmail}
@@ -157,8 +158,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.login.password")}</label>
-                <input
+                <label htmlFor="company-register-password" className="mb-1 block text-sm font-medium">{t("pages.login.password")}</label>
+                <input id="company-register-password"
                   type="password"
                   className={inputClassName}
                   value={form.password}
@@ -168,8 +169,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("pages.resetPassword.confirmNewPassword")}</label>
-                <input
+                <label htmlFor="company-register-confirm-new-password" className="mb-1 block text-sm font-medium">{t("pages.resetPassword.confirmNewPassword")}</label>
+                <input id="company-register-confirm-new-password"
                   type="password"
                   className={inputClassName}
                   value={form.confirmPassword}
@@ -187,8 +188,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.settings.primaryColor")}</label>
-                <input
+                <label htmlFor="company-register-primary-color" className="mb-1 block text-sm font-medium">{t("pages.settings.primaryColor")}</label>
+                <input id="company-register-primary-color"
                   type="color"
                   className="app-swatch"
                   value={form.primaryColor}
@@ -197,8 +198,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.settings.secondaryColor")}</label>
-                <input
+                <label htmlFor="company-register-secondary-color" className="mb-1 block text-sm font-medium">{t("pages.settings.secondaryColor")}</label>
+                <input id="company-register-secondary-color"
                   type="color"
                   className="app-swatch"
                   value={form.secondaryColor}
@@ -207,8 +208,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.settings.accentColor")}</label>
-                <input
+                <label htmlFor="company-register-accent-color" className="mb-1 block text-sm font-medium">{t("pages.settings.accentColor")}</label>
+                <input id="company-register-accent-color"
                   type="color"
                   className="app-swatch"
                   value={form.accentColor}
@@ -217,22 +218,22 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.register.proformPrefix")}</label>
-                <input
+                <label htmlFor="company-register-proform-prefix" className="mb-1 block text-sm font-medium">{t("pages.register.proformPrefix")}</label>
+                <input id="company-register-proform-prefix"
                   className={inputClassName}
                   value={form.proformPrefix}
                   onChange={(event) => updateField("proformPrefix", event.target.value.toUpperCase())}
                   maxLength={5}
                   required
                 />
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--ip-text-soft)]">
                   {t("pages.register.proformPrefixHelp")}
                 </p>
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.taxPercentage")}</label>
-                <input
+                <label htmlFor="company-register-tax-percentage" className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.taxPercentage")}</label>
+                <input id="company-register-tax-percentage"
                   type="number"
                   min="0"
                   max="100"
@@ -244,8 +245,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.currencySymbol")}</label>
-                <input
+                <label htmlFor="company-register-currency-symbol" className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.currencySymbol")}</label>
+                <input id="company-register-currency-symbol"
                   className={inputClassName}
                   value={form.currencySymbol}
                   onChange={(event) => updateField("currencySymbol", event.target.value)}
@@ -253,8 +254,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.taxLabel")}</label>
-                <input
+                <label htmlFor="company-register-tax-label" className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.taxLabel")}</label>
+                <input id="company-register-tax-label"
                   className={inputClassName}
                   value={form.taxLabel}
                   onChange={(event) => updateField("taxLabel", event.target.value)}
@@ -262,8 +263,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("pages.register.companyLogoOptional")}</label>
-                <input
+                <label htmlFor="company-register-company-logo-optional" className="mb-1 block text-sm font-medium">{t("pages.register.companyLogoOptional")}</label>
+                <input id="company-register-company-logo-optional"
                   type="file"
                   accept=".png,.jpg,.jpeg,.webp"
                   className={inputClassName}
@@ -324,47 +325,16 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
             {t("pages.register.livePreviewDescription")}
           </p>
 
-          <div className="mt-5 rounded-3xl bg-slate-100 p-4 dark:bg-slate-950">
-            <div
-              className="rounded-3xl p-5 text-white"
-              style={{ backgroundColor: preview.primaryColor }}
+          <div className="mt-5">
+            <CompanyDocumentPreview
+              number={preview.numberPreview}
+              name={preview.displayName}
+              tax={preview.taxLabel + " (" + preview.taxPercentage + "%)"}
+              currency={preview.currencySymbol}
+              colors={{ primary: preview.primaryColor, secondary: preview.secondaryColor, accent: preview.accentColor }}
             >
-                  <div className="text-xs uppercase tracking-wide text-white/70">
-                {preview.numberPreview}
-              </div>
-
-              <div className="mt-2 text-2xl font-semibold">{preview.displayName}</div>
-
-              <div className="mt-5 grid gap-3">
-                <div
-                  className="rounded-2xl p-3 text-slate-900"
-                  style={{ backgroundColor: preview.secondaryColor }}
-                >
-                  <div className="text-xs uppercase tracking-wide text-slate-600">
-                    {t("common.finance.tax")}
-                  </div>
-                  <div className="mt-1 font-semibold">
-                    {preview.taxLabel} ({preview.taxPercentage}%)
-                  </div>
-                </div>
-
-                <div
-                  className="rounded-2xl p-3 text-slate-900"
-                  style={{ backgroundColor: preview.accentColor }}
-                >
-                  <div className="text-xs uppercase tracking-wide text-slate-600">
-                    {t("common.finance.currency")}
-                  </div>
-                  <div className="mt-1 font-semibold">{preview.currencySymbol}</div>
-                </div>
-
-                <div className="rounded-2xl border border-dashed border-white/30 px-4 py-3 text-sm text-white/80">
-                  {logoFile
-                    ? t("pages.register.logoSelected", { name: logoFile.name })
-                    : t("pages.register.logoNotSelected")}
-                </div>
-              </div>
-            </div>
+              {logoFile ? t("pages.register.logoSelected", { name: logoFile.name }) : t("pages.register.logoNotSelected")}
+            </CompanyDocumentPreview>
           </div>
         </section>
       </div>

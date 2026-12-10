@@ -12,6 +12,7 @@ export type GetProformsFilters = {
   page?: number;
   pageSize?: number;
   clientName?: string;
+  number?: string;
   status?: string;
   fromDate?: string;
   toDate?: string;
@@ -30,6 +31,7 @@ export async function getProforms(
       page: filters?.page,
       pageSize: filters?.pageSize,
       clientName: filters?.clientName,
+      number: filters?.number,
       status: filters?.status,
       fromDate: filters?.fromDate,
       toDate: filters?.toDate,

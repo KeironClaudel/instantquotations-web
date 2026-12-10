@@ -77,17 +77,17 @@ export function useSettingsPage() {
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [settingsSnapshot, setSettingsSnapshot] = useState<CompanySettings | null>(companySettings);
+  const [lastCompanySettings, setLastCompanySettings] = useState(companySettings);
   const [form, setForm] = useState<SettingsFormState>(() =>
     companySettings
       ? buildFormState(companySettings)
       : createEmptyFormState(t("common.defaults.taxLabel")),
   );
 
-  useEffect(() => {
-    if (companySettings) {
-      setSettingsSnapshot(companySettings);
-    }
-  }, [companySettings]);
+  if (lastCompanySettings !== companySettings) {
+    setLastCompanySettings(companySettings);
+    if (companySettings) setSettingsSnapshot(companySettings);
+  }
 
   useEffect(() => {
     async function loadSettings() {

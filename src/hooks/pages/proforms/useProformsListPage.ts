@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/app/providers/useAuth";
@@ -12,6 +12,7 @@ const pageSizeOptions = [10, 20, 50] as const;
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 400;
+export const PROFORM_NUMBER_FILTER_MAX_LENGTH = 50;
 
 type StatusFilter = (typeof statusOptions)[number];
 type PageSizeOption = (typeof pageSizeOptions)[number];
@@ -62,6 +63,7 @@ function parseDateQueryValue(value: string | null): string {
 
 function buildSearchParams(input: {
   clientFilter: string;
+  numberFilter: string;
   statusFilter: StatusFilter;
   fromDateFilter: string;
   toDateFilter: string;
@@ -70,11 +72,12 @@ function buildSearchParams(input: {
 }): URLSearchParams {
   const nextParams = new URLSearchParams();
 
-  const normalizedClientFilter = input.clientFilter.trim();
-
-  if (normalizedClientFilter) {
-    nextParams.set("client", normalizedClientFilter);
+  if (input.clientFilter) {
+    nextParams.set("client", input.clientFilter);
   }
+
+  const number = normalizeNumberFilter(input.numberFilter);
+  if (number) nextParams.set("number", number);
 
   if (input.statusFilter !== "All") {
     nextParams.set("status", input.statusFilter);
@@ -99,123 +102,74 @@ function buildSearchParams(input: {
   return nextParams;
 }
 
+function normalizeNumberFilter(value: string) {
+  return value.trim().slice(0, PROFORM_NUMBER_FILTER_MAX_LENGTH);
+}
+
 export function useProformsListPage() {
   const { t } = useTranslation();
   const { companySettings } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const searchParamsKey = searchParams.toString();
-  const initialClientFilter = searchParams.get("client") ?? "";
-  const initialStatusFilter = isStatusFilter(searchParams.get("status"))
-    ? (searchParams.get("status") as StatusFilter)
-    : "All";
-  const initialFromDateFilter = parseDateQueryValue(searchParams.get("from"));
-  const initialToDateFilter = parseDateQueryValue(searchParams.get("to"));
-  const initialPage = parsePositiveInteger(searchParams.get("page"), DEFAULT_PAGE);
-  const initialPageSizeValue = parsePositiveInteger(searchParams.get("pageSize"), DEFAULT_PAGE_SIZE);
-  const initialPageSize = isPageSizeOption(initialPageSizeValue)
-    ? initialPageSizeValue
-    : DEFAULT_PAGE_SIZE;
+  const queryClient = searchParams.get("client") ?? "";
+  const queryNumber = normalizeNumberFilter(searchParams.get("number") ?? "");
+  const queryStatus = searchParams.get("status");
+  const statusFilter = isStatusFilter(queryStatus) ? queryStatus : "All";
+  const fromDateFilter = parseDateQueryValue(searchParams.get("from"));
+  const toDateFilter = parseDateQueryValue(searchParams.get("to"));
+  const page = parsePositiveInteger(searchParams.get("page"), DEFAULT_PAGE);
+  const queryPageSize = parsePositiveInteger(searchParams.get("pageSize"), DEFAULT_PAGE_SIZE);
+  const pageSize = isPageSizeOption(queryPageSize) ? queryPageSize : DEFAULT_PAGE_SIZE;
   const [proforms, setProforms] = useState<ProformListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoadedAtLeastOnce, setHasLoadedAtLeastOnce] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
-  const [clientFilter, setClientFilter] = useState(initialClientFilter);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialStatusFilter);
-  const [fromDateFilter, setFromDateFilter] = useState(initialFromDateFilter);
-  const [toDateFilter, setToDateFilter] = useState(initialToDateFilter);
-  const [debouncedClientFilter, setDebouncedClientFilter] = useState(initialClientFilter.trim());
-  const [page, setPage] = useState(initialPage);
-  const [pageSize, setPageSize] = useState<PageSizeOption>(initialPageSize);
+  const [searchDraft, setSearchDraft] = useState(() => ({
+    queryClient, queryNumber, clientFilter: queryClient, numberFilter: queryNumber,
+  }));
+  if (searchDraft.queryClient !== queryClient || searchDraft.queryNumber !== queryNumber) {
+    setSearchDraft({ queryClient, queryNumber, clientFilter: queryClient, numberFilter: queryNumber });
+  }
+  const { clientFilter, numberFilter } = searchDraft;
+  const normalizedNumber = normalizeNumberFilter(numberFilter);
   const [totalCount, setTotalCount] = useState(0);
   const [reloadVersion, setReloadVersion] = useState(0);
   const latestRequestRef = useRef(0);
 
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      setDebouncedClientFilter(clientFilter.trim());
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [clientFilter]);
-
-  useEffect(() => {
-    const client = searchParams.get("client") ?? "";
-    const status = isStatusFilter(searchParams.get("status"))
-      ? (searchParams.get("status") as StatusFilter)
-      : "All";
-    const from = parseDateQueryValue(searchParams.get("from"));
-    const to = parseDateQueryValue(searchParams.get("to"));
-    const nextPage = parsePositiveInteger(searchParams.get("page"), DEFAULT_PAGE);
-    const nextPageSizeValue = parsePositiveInteger(searchParams.get("pageSize"), DEFAULT_PAGE_SIZE);
-    const nextPageSize = isPageSizeOption(nextPageSizeValue)
-      ? nextPageSizeValue
-      : DEFAULT_PAGE_SIZE;
-
-    if (client !== clientFilter) {
-      setClientFilter(client);
-    }
-
-    if (status !== statusFilter) {
-      setStatusFilter(status);
-    }
-
-    if (from !== fromDateFilter) {
-      setFromDateFilter(from);
-    }
-
-    if (to !== toDateFilter) {
-      setToDateFilter(to);
-    }
-
-    if (nextPage !== page) {
-      setPage(nextPage);
-    }
-
-    if (nextPageSize !== pageSize) {
-      setPageSize(nextPageSize);
-    }
-  }, [searchParamsKey]);
-
   const requestFilters = useMemo(
     () => ({
-      clientName: debouncedClientFilter || undefined,
+      clientName: queryClient.trim() || undefined,
+      number: queryNumber || undefined,
       fromDate: fromDateFilter || undefined,
       page,
       pageSize,
       status: statusFilter === "All" ? undefined : statusFilter,
       toDate: toDateFilter || undefined,
     }),
-    [debouncedClientFilter, fromDateFilter, page, pageSize, statusFilter, toDateFilter],
+    [queryClient, queryNumber, fromDateFilter, page, pageSize, statusFilter, toDateFilter],
   );
 
-  useEffect(() => {
-    const nextParams = buildSearchParams({
-      clientFilter,
-      statusFilter,
-      fromDateFilter,
-      toDateFilter,
-      page,
-      pageSize,
+  function updateQuery(changes: Partial<Parameters<typeof buildSearchParams>[0]>) {
+    const next = buildSearchParams({
+      clientFilter, numberFilter, statusFilter, fromDateFilter, toDateFilter, page, pageSize, ...changes,
     });
-    const nextQueryString = nextParams.toString();
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+  }
 
-    if (nextQueryString === searchParamsKey) {
-      return;
-    }
+  const commitSearch = useEffectEvent((client: string, number: string) => {
+    updateQuery({ clientFilter: client, numberFilter: number, page: DEFAULT_PAGE });
+  });
 
-    setSearchParams(nextParams, { replace: true, preventScrollReset: true });
-  }, [
-    clientFilter,
-    fromDateFilter,
-    page,
-    pageSize,
-    searchParamsKey,
-    setSearchParams,
-    statusFilter,
-    toDateFilter,
-  ]);
+  useEffect(() => {
+    if (clientFilter === queryClient && normalizedNumber === queryNumber) return;
+    const timer = window.setTimeout(() => commitSearch(clientFilter, normalizedNumber), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [clientFilter, normalizedNumber, queryClient, queryNumber]);
+
+  const correctPage = useEffectEvent((requestedPage: number, lastPage: number) => {
+    if (page !== requestedPage || page <= lastPage) return;
+    if (clientFilter !== queryClient || normalizedNumber !== queryNumber) return;
+    updateQuery({ clientFilter: queryClient, numberFilter: queryNumber, page: lastPage });
+  });
 
   useEffect(() => {
     const abortController = new AbortController();
@@ -231,7 +185,10 @@ export function useProformsListPage() {
 
         if (latestRequestRef.current === requestId) {
           setProforms(data.items);
-          setTotalCount(data.totalCount ?? data.items.length);
+          const count = data.totalCount ?? data.items.length;
+          setTotalCount(count);
+          const lastPage = Math.max(1, Math.ceil(count / requestFilters.pageSize));
+          correctPage(requestFilters.page, lastPage);
           setHasLoadedAtLeastOnce(true);
         }
       } catch (error) {
@@ -260,16 +217,14 @@ export function useProformsListPage() {
 
   const hasActiveFilters =
     clientFilter.trim().length > 0 ||
+    normalizedNumber.length > 0 ||
     statusFilter !== "All" ||
     fromDateFilter.length > 0 ||
     toDateFilter.length > 0;
 
   function clearFilters() {
-    setClientFilter("");
-    setStatusFilter("All");
-    setFromDateFilter("");
-    setToDateFilter("");
-    setPage(DEFAULT_PAGE);
+    setSearchDraft({ queryClient, queryNumber, clientFilter: "", numberFilter: "" });
+    updateQuery({ clientFilter: "", numberFilter: "", statusFilter: "All", fromDateFilter: "", toDateFilter: "", page: DEFAULT_PAGE });
   }
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -277,47 +232,40 @@ export function useProformsListPage() {
   const startItem = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endItem = totalCount === 0 ? 0 : Math.min(currentPage * pageSize, totalCount);
 
-  useEffect(() => {
-    if (page > totalPages) {
-      setPage(totalPages);
-    }
-  }, [page, totalPages]);
-
-  function updatePageSize(nextPageSize: (typeof pageSizeOptions)[number]) {
-    setPageSize(nextPageSize);
-    setPage(DEFAULT_PAGE);
+  function updatePageSize(nextPageSize: PageSizeOption) {
+    updateQuery({ pageSize: nextPageSize, page: DEFAULT_PAGE });
   }
 
   function goToPreviousPage() {
-    setPage((currentValue) => Math.max(1, currentValue - 1));
+    updateQuery({ page: Math.max(DEFAULT_PAGE, page - 1) });
   }
 
   function goToNextPage() {
-    setPage((currentValue) => Math.min(totalPages, currentValue + 1));
+    updateQuery({ page: Math.min(totalPages, page + 1) });
   }
 
   function retryLoad() {
-    setReloadVersion((currentValue) => currentValue + 1);
+    setReloadVersion(current => current + 1);
   }
 
   function updateClientFilter(nextValue: string) {
-    setClientFilter(nextValue);
-    setPage(DEFAULT_PAGE);
+    setSearchDraft(current => ({ ...current, clientFilter: nextValue }));
+  }
+
+  function updateNumberFilter(nextValue: string) {
+    setSearchDraft(current => ({ ...current, numberFilter: nextValue }));
   }
 
   function updateStatusFilter(nextValue: StatusFilter) {
-    setStatusFilter(nextValue);
-    setPage(DEFAULT_PAGE);
+    updateQuery({ statusFilter: nextValue, page: DEFAULT_PAGE });
   }
 
   function updateFromDateFilter(nextValue: string) {
-    setFromDateFilter(nextValue);
-    setPage(DEFAULT_PAGE);
+    updateQuery({ fromDateFilter: nextValue, page: DEFAULT_PAGE });
   }
 
   function updateToDateFilter(nextValue: string) {
-    setToDateFilter(nextValue);
-    setPage(DEFAULT_PAGE);
+    updateQuery({ toDateFilter: nextValue, page: DEFAULT_PAGE });
   }
 
   return {
@@ -337,12 +285,14 @@ export function useProformsListPage() {
     isOnFirstPage: currentPage <= 1,
     isOnLastPage: currentPage >= totalPages,
     isRefreshingResults: isLoading && hasLoadedAtLeastOnce,
+    numberFilter,
     proforms,
     pageSize,
     pageSizeOptions,
     retryLoad,
     setClientFilter: updateClientFilter,
     setFromDateFilter: updateFromDateFilter,
+    setNumberFilter: updateNumberFilter,
     setPageSize: updatePageSize,
     setStatusFilter: updateStatusFilter,
     setToDateFilter: updateToDateFilter,
@@ -350,7 +300,7 @@ export function useProformsListPage() {
     statusFilter,
     statusOptions,
     toDateFilter,
-    todayDateValue: toDateInputValue(new Date()),
+    todayDateValue: new Date().toISOString().slice(0, 10),
     totalCount,
     totalPages,
   };

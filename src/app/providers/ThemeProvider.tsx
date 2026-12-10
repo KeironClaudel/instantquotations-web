@@ -5,7 +5,7 @@ const themeStorageKey = "instantproforms-theme";
 
 function resolveInitialTheme(): ThemeMode {
   if (typeof window === "undefined") {
-    return "dark";
+    return "light";
   }
 
   const storedTheme = window.localStorage.getItem(themeStorageKey);
@@ -14,7 +14,7 @@ function resolveInitialTheme(): ThemeMode {
     return storedTheme;
   }
 
-  return "dark";
+  return "light";
 }
 
 function applyTheme(theme: ThemeMode) {
@@ -22,6 +22,7 @@ function applyTheme(theme: ThemeMode) {
 
   root.classList.toggle("dark", theme === "dark");
   root.style.colorScheme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#212121" : "#e4f9f5");
 }
 
 export function ThemeProvider({ children }: PropsWithChildren) {

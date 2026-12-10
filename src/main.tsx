@@ -8,6 +8,7 @@ import { router } from "@/app/router/index";
 import { AppErrorBoundary } from "@/components/ui/AppErrorBoundary";
 import "@/lib/i18n";
 import "@/styles/global.css";
+import "@/styles/workspace-design.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -2,6 +2,7 @@ import { Link, Navigate } from "react-router-dom";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLoginPage } from "@/hooks/pages/auth/useLoginPage";
+import { BrandLink } from "@/components/ui/BrandLink";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { Icon } from "@/components/ui/Icon";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
@@ -31,29 +32,29 @@ export function LoginPage() {
   return (
     <div className={`app-auth-shell login-shell ${showWelcome ? "show-welcome" : ""}`}>
       <div className="app-auth-frame">
-        <header className="auth-header"><Link to="/login" className="brand-lockup"><span className="brand-mark"><Icon name="document" /></span><span>InstantQuotations</span></Link><div className="flex items-center gap-2"><LanguageSwitcher compact /><ThemeSwitcher compact /></div></header>
+        <header className="auth-header"><BrandLink to="/login" /><div className="flex items-center gap-2"><LanguageSwitcher compact /><ThemeSwitcher compact /></div></header>
         <div className="app-auth-split">
           <section className="app-auth-hero">
             <div className="app-page-badge border-white/20 bg-white/10 text-white">
               InstantQuotations
             </div>
 
-            <h1 className="app-auth-title mt-5">{es ? "Crea y gestiona cotizaciones de forma" : "Create and manage quotations"} <span className="hero-highlight">{es ? "rápida y profesional" : "quickly and professionally"}</span></h1>
+            <h2 className="app-auth-title mt-5">{es ? "Crea y gestiona cotizaciones de forma" : "Create and manage quotations"} <span className="hero-highlight">{es ? "rápida y profesional" : "quickly and professionally"}</span></h2>
             <p className="app-auth-copy">{es ? "Todo lo que necesitas para tus clientes, productos y cotizaciones, en un solo lugar." : "Everything you need for your clients, products and quotations, in one place."}</p>
 
             <div className="hero-benefits">
               {[ ["clock", es ? "Cotizaciones más rápidas" : "Faster quotations", es ? "Crea y envía cotizaciones en minutos." : "Create and send quotations in minutes."], ["clients", es ? "Gestión de clientes" : "Client management", es ? "Mantén toda tu información organizada." : "Keep all your information organized."], ["document", es ? "Todo en un solo lugar" : "Everything in one place", es ? "Tu negocio, más eficiente." : "A more efficient business."] ].map(([icon, title, copy]) => <div className="hero-benefit" key={title}><span className="brand-mark"><Icon name={icon as "clock" | "clients" | "document"} /></span><div><h3>{title}</h3><p>{copy}</p></div></div>)}
             </div>
-            <div className="product-preview" aria-hidden="true"><div className="preview-brand"><Icon name="document" /> InstantQuotations</div><div className="preview-layout"><div className="preview-sidebar"><span>▦ Dashboard</span><span>＋ {t("components.appShell.newProform")}</span><span>▤ {t("components.appShell.proforms")}</span><span>♧ {t("components.appShell.clients")}</span></div><div className="preview-content"><h3>Dashboard</h3><p>{es ? "Resumen de tu negocio" : "Your business at a glance"}</p><div className="preview-stats"><div><Icon name="document" /><strong>24</strong><small>{t("components.appShell.proforms")}</small></div><div><Icon name="clients" /><strong>16</strong><small>{t("components.appShell.clients")}</small></div></div><h4>{es ? "Cotizaciones recientes" : "Recent quotations"}</h4>{["John Doe", "María López", "Constructora R."].map(name => <div className="preview-row" key={name}><span>{name[0]}</span>{name}<i /></div>)}</div></div></div>
+            <div className="product-preview" aria-hidden="true"><div className="preview-brand"><Icon name="document" /> InstantQuotations</div><div className="preview-layout"><div className="preview-sidebar"><span>▦ {es ? "Resumen" : "Overview"}</span><span>＋ {t("components.appShell.newProform")}</span><span>▤ {t("components.appShell.proforms")}</span><span>♧ {t("components.appShell.clients")}</span></div><div className="preview-content"><h3>{es ? "Resumen" : "Overview"}</h3><p>{es ? "Resumen de tu negocio" : "Your business at a glance"}</p><div className="preview-stats"><div><Icon name="document" /><strong>24</strong><small>{t("components.appShell.proforms")}</small></div><div><Icon name="clients" /><strong>16</strong><small>{t("components.appShell.clients")}</small></div></div><h4>{es ? "Cotizaciones recientes" : "Recent quotations"}</h4>{["John Doe", "María López", "Constructora R."].map(name => <div className="preview-row" key={name}><span>{name[0]}</span>{name}<i /></div>)}</div></div></div>
             <button className="app-button-primary welcome-start" type="button" onClick={() => setShowWelcome(false)}>{es ? "Comenzar" : "Get started"} →</button>
           </section>
 
           <section className="app-auth-card">
             <div className="mb-6">
               <div className="app-page-badge login-badge">{es ? "Bienvenido" : "Welcome"}</div>
-              <h2 className="mt-4 text-2xl font-extrabold tracking-[-0.03em] text-[var(--ip-text)]">
+              <h1 className="login-form-title mt-4 text-2xl font-extrabold tracking-[-0.03em] text-[var(--ip-text)]">
                 {t("pages.login.title")}
-              </h2>
+              </h1>
               <p className="mt-2 text-sm leading-7 text-[var(--ip-text-soft)]">
                 {t("pages.login.description")}
               </p>
@@ -146,12 +147,12 @@ export function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(event) => setRememberMe(event.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-400"
+                  className="h-4 w-4 accent-[var(--ip-primary)]"
                 />
                 <span>{t("pages.login.rememberMe")}</span>
               </label>
 
-              {errorMessage ? <div className="app-feedback-error">{errorMessage}</div> : null}
+              {errorMessage ? <div className="app-feedback-error" role="alert">{errorMessage}</div> : null}
 
               <button
                 type="submit"

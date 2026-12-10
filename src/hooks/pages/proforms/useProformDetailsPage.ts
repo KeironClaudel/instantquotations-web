@@ -9,6 +9,7 @@ import {
   updateProformStatus,
 } from "@/lib/api/proformActionsApi";
 import { getProformById } from "@/lib/api/proformHistoryApi";
+import { copyTextToClipboard } from "@/lib/utils/clipboard";
 import { downloadBlobFile } from "@/lib/utils/fileDownload";
 import { createErrorFeedback, createSuccessFeedback } from "@/lib/utils/feedback";
 import { getProformCurrencySymbol } from "@/lib/utils/proformCurrency";
@@ -40,6 +41,8 @@ export function useProformDetailsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
+  const [shareLink, setShareLink] = useState("");
+  const [isCopyingShareLink, setIsCopyingShareLink] = useState(false);
   const [isSendingToClientEmail, setIsSendingToClientEmail] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<string>("Draft");
@@ -94,34 +97,50 @@ export function useProformDetailsPage() {
 
     try {
       setIsSharing(true);
+      setFeedback(null);
+      const title = t("pages.proformDetails.shareTitle", { number: proform.number });
 
-      const pdfBlob = await downloadProformPdf(proform.id);
-      const pdfFile = new File([pdfBlob], `${proform.number}.pdf`, {
-        type: pdfBlob.type || "application/pdf",
-      });
-      const sharedAsFile = await shareFile(pdfFile, {
-        text: `Quotation ${proform.number}`,
-        title: `Quotation ${proform.number}`,
-      });
-
-      if (sharedAsFile) {
-        setFeedback(createSuccessFeedback(t("pages.proformDetails.feedback.sharePdfSuccess")));
-        return;
+      if (typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+        try {
+          const pdfBlob = await downloadProformPdf(proform.id);
+          const pdfFile = new File([pdfBlob], `${proform.number}.pdf`, {
+            type: pdfBlob.type || "application/pdf",
+          });
+          if (await shareFile(pdfFile, { title })) {
+            setFeedback(createSuccessFeedback(t("pages.proformDetails.feedback.sharePdfSuccess")));
+            return;
+          }
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          // The browser can still offer the link if file sharing fails.
+        }
       }
 
       const response = await createProformShareLink(proform.id);
-      const shared = await shareUrl(`Quotation ${proform.number}`, response.shareUrl);
-
-      if (!shared) {
-        setFeedback(createErrorFeedback(t("pages.proformDetails.feedback.nativeShareUnavailable")));
-        return;
+      setShareLink(response.shareUrl);
+      try {
+        if (await shareUrl(title, response.shareUrl)) {
+          setFeedback(createSuccessFeedback(t("pages.proformDetails.feedback.shareSuccess")));
+        }
+      } catch {
+        // The link remains available to copy if native sharing is dismissed or unavailable.
       }
-
-      setFeedback(createSuccessFeedback(t("pages.proformDetails.feedback.shareSuccess")));
     } catch {
       setFeedback(createErrorFeedback(t("pages.proformDetails.feedback.shareFailed")));
     } finally {
       setIsSharing(false);
+    }
+  }
+
+  async function handleCopyShareLink() {
+    setIsCopyingShareLink(true);
+    try {
+      if (!await copyTextToClipboard(shareLink)) throw new Error("Clipboard unavailable");
+      setFeedback(createSuccessFeedback(t("pages.newProform.feedback.copyLinkSuccess")));
+    } catch {
+      setFeedback(createErrorFeedback(t("pages.newProform.feedback.copyLinkFailed")));
+    } finally {
+      setIsCopyingShareLink(false);
     }
   }
 
@@ -209,11 +228,13 @@ export function useProformDetailsPage() {
     currencySymbol: proform ? getProformCurrencySymbol(proform.currency) : companySettings?.currencySymbol ?? "₡",
     editableStatuses,
     feedback,
+    handleCopyShareLink,
     handleDownloadPdf,
     handleSendToClientEmail,
     handleShare,
     handleUpdateStatus,
     isDownloading,
+    isCopyingShareLink,
     isLoading,
     isSendingToClientEmail,
     isSharing,
@@ -227,5 +248,6 @@ export function useProformDetailsPage() {
     proform,
     selectedStatus,
     setSelectedStatus,
+    shareLink,
   };
 }

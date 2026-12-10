@@ -6,7 +6,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { formatMoneyAmount } from "@/lib/utils/numberFormat";
 import { getProformCurrencySymbol } from "@/lib/utils/proformCurrency";
 import { getProformStatusBadgeClassName, getProformStatusLabel } from "@/lib/utils/proformStatus";
-import { useProformsListPage } from "@/hooks/pages/proforms/useProformsListPage";
+import { PROFORM_NUMBER_FILTER_MAX_LENGTH, useProformsListPage } from "@/hooks/pages/proforms/useProformsListPage";
 
 function formatDate(value: string, locale: string): string {
   const date = new Date(value);
@@ -52,12 +52,14 @@ export function ProformsListPage() {
     isOnFirstPage,
     isOnLastPage,
     isRefreshingResults,
+    numberFilter,
     proforms,
     pageSize,
     pageSizeOptions,
     retryLoad,
     setClientFilter,
     setFromDateFilter,
+    setNumberFilter,
     setPageSize,
     setStatusFilter,
     setToDateFilter,
@@ -72,16 +74,8 @@ export function ProformsListPage() {
   return (
     <div className="mx-auto max-w-6xl px-1 sm:px-0">
       <div className="app-page-head">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="app-page-badge">{t("pages.newProform.badge")}</div>
-            <div className="mt-3">
-              <SectionHeader
-                title={t("pages.proformsList.title")}
-                description={t("pages.proformsList.description")}
-              />
-            </div>
-          </div>
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <SectionHeader title={t("pages.proformsList.title")} description={t("pages.proformsList.description")} />
 
           <Link to="/app/proforms/new" className="app-button-primary">
             {t("pages.dashboard.createNewProform")}
@@ -113,20 +107,35 @@ export function ProformsListPage() {
             </button>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <div className="xl:col-span-2">
+          <div className="grid gap-4 md:grid-cols-6 xl:grid-cols-5">
+            <div className="min-w-0 md:col-span-3 xl:col-span-1">
               <label htmlFor="filter-client" className="app-label">{t("pages.proformsList.clientName")}</label>
               <input
                 type="text"
                 id="filter-client"
-                  value={clientFilter}
+                value={clientFilter}
                 onChange={(event) => setClientFilter(event.target.value)}
                 placeholder={t("pages.proformsList.searchByClient")}
                 className="app-input"
               />
             </div>
 
-            <div>
+            <div className="min-w-0 md:col-span-3 xl:col-span-1">
+              <label htmlFor="filter-number" className="app-label">{t("pages.proformsList.quotationNumber")}</label>
+              <input
+                type="text"
+                id="filter-number"
+                value={numberFilter}
+                onChange={event => setNumberFilter(event.target.value)}
+                maxLength={PROFORM_NUMBER_FILTER_MAX_LENGTH}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={t("pages.proformsList.searchByNumber")}
+                className="app-input"
+              />
+            </div>
+
+            <div className="min-w-0 md:col-span-2 xl:col-span-1">
               <label htmlFor="filter-status" className="app-label">{t("common.labels.status")}</label>
               <select
                 id="filter-status"
@@ -138,13 +147,13 @@ export function ProformsListPage() {
               >
                 {statusOptions.map((status) => (
                   <option key={status} value={status}>
-                    {getProformStatusLabel(status, t)}
+                    {status === "All" ? (i18n.resolvedLanguage?.startsWith("es") ? "Todos los estados" : "All statuses") : getProformStatusLabel(status, t)}
                   </option>
                 ))}
               </select>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 xl:col-span-1 xl:grid-cols-2">
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2 md:col-span-4 xl:col-span-2">
               <div>
                 <label htmlFor="filter-from" className="app-label">{t("pages.proformsList.from")}</label>
                 <input
@@ -245,7 +254,7 @@ export function ProformsListPage() {
                     <div className="app-kicker">{t("pages.proformsList.title")}</div>
 
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                      <h2 className="text-xl font-semibold tracking-tight text-[var(--ip-text)]">
                         {proform.number}
                       </h2>
 
@@ -263,14 +272,14 @@ export function ProformsListPage() {
                       </span>
                     </div>
 
-                    <div className="mt-3 text-sm text-slate-600 dark:text-slate-400">
+                    <div className="mt-3 text-sm text-[var(--ip-text-soft)]">
                       {t("pages.proformsList.clientPrefix")}{" "}
-                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                      <span className="font-medium text-[var(--ip-text)]">
                         {proform.clientName}
                       </span>
                     </div>
 
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-500 dark:text-slate-400">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--ip-text-soft)]">
                       <span>{proform.clientEmail || t("common.defaults.noEmail")}</span>
                       <span>{proform.clientPhone || t("common.defaults.noPhone")}</span>
                     </div>
@@ -278,27 +287,27 @@ export function ProformsListPage() {
 
                   <div className="quotation-list-totals app-card-inset grid min-w-[220px] gap-2 p-4 text-sm">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500 dark:text-slate-400">
+                      <span className="text-[var(--ip-text-soft)]">
                         {t("common.finance.subtotal")}
                       </span>
-                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                      <span className="font-medium text-[var(--ip-text)]">
                         {currencySymbol}
                         {formatMoneyAmount(proform.subtotal)}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500 dark:text-slate-400">
+                      <span className="text-[var(--ip-text-soft)]">
                         {companySettings?.taxLabel ?? t("common.defaults.taxLabel")} (
                         {formatPercent(proform.taxPercentage)})
                       </span>
-                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                      <span className="font-medium text-[var(--ip-text)]">
                         {currencySymbol}
                         {formatMoneyAmount(proform.taxAmount)}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-slate-300 pt-2 text-base font-semibold text-slate-900 dark:border-slate-700 dark:text-slate-100">
+                    <div className="flex items-center justify-between border-t border-[var(--ip-border)] pt-2 text-base font-semibold text-[var(--ip-text)]">
                       <span>{t("common.finance.total")}</span>
                       <span>
                         {currencySymbol}

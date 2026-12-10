@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { useAuth } from "@/app/providers/useAuth";
@@ -19,7 +19,7 @@ type BeforeInstallPromptEvent = Event & {
 
 export function PwaManager() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [queuedCount, setQueuedCount] = useState(0);
   const [isProcessingQueue, setIsProcessingQueue] = useState(false);
@@ -42,7 +42,7 @@ export function PwaManager() {
     },
   });
 
-  async function refreshQueuedCount() {
+  const refreshQueuedCount = useCallback(async () => {
     if (!user) {
       setQueuedCount(0);
       return;
@@ -54,10 +54,10 @@ export function PwaManager() {
     });
 
     setQueuedCount(count);
-  }
+  }, [user]);
 
-  async function handleQueueProcessing() {
-    if (!user) {
+  const handleQueueProcessing = useCallback(async () => {
+    if (!user || isLoading) {
       return;
     }
 
@@ -68,7 +68,7 @@ export function PwaManager() {
     } finally {
       setIsProcessingQueue(false);
     }
-  }
+  }, [isLoading, refreshQueuedCount, user]);
 
   async function handleInstall() {
     if (!deferredInstallPrompt) {
@@ -100,6 +100,9 @@ export function PwaManager() {
   }
 
   useEffect(() => {
+    // Until hydration finishes, a missing user is still an unknown session.
+    if (isLoading) return;
+
     async function syncSessionContext() {
       if (!user) {
         await syncQueueSessionContext(null);
@@ -122,7 +125,7 @@ export function PwaManager() {
     }
 
     void syncSessionContext();
-  }, [user]);
+  }, [isLoading, refreshQueuedCount, user]);
 
   useEffect(() => {
     function handleBeforeInstallPrompt(event: Event) {
@@ -169,7 +172,7 @@ export function PwaManager() {
       window.removeEventListener(REQUEST_QUEUE_UPDATED_EVENT, handleQueueUpdated);
       navigator.serviceWorker?.removeEventListener("message", handleServiceWorkerMessage);
     };
-  }, [user]);
+  }, [handleQueueProcessing, refreshQueuedCount]);
 
   const hasVisibleState = useMemo(
     () => needRefresh || offlineReady || deferredInstallPrompt !== null || queuedCount > 0,
@@ -181,15 +184,15 @@ export function PwaManager() {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
-      <div className="pointer-events-auto w-full max-w-sm rounded-3xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur">
-        <div className="flex flex-col gap-3 text-sm text-slate-700">
+    <div className="pwa-notices pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
+      <div className="app-card pointer-events-auto w-full max-w-sm p-4 shadow-xl">
+        <div className="flex flex-col gap-3 text-sm text-[var(--ip-text)]">
           {needRefresh ? (
-            <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3">
-              <div className="font-semibold text-sky-900">
+            <div className="app-card-inset px-4 py-3">
+              <div className="font-semibold">
                 {t("components.pwaManager.update.title")}
               </div>
-              <p className="mt-1 text-sky-800">
+              <p className="mt-1 text-[var(--ip-text-soft)]">
                 {t("components.pwaManager.update.body")}
               </p>
               <div className="mt-3 flex gap-2">
@@ -197,7 +200,7 @@ export function PwaManager() {
                   type="button"
                   onClick={() => void handleAppUpdate()}
                   disabled={isUpdatingApp}
-                  className="rounded-2xl bg-sky-600 px-3 py-2 font-medium text-white transition hover:bg-sky-700"
+                  className="app-button-primary"
                 >
                   {isUpdatingApp
                     ? t("components.pwaManager.update.updating")
@@ -207,7 +210,7 @@ export function PwaManager() {
                   type="button"
                   onClick={() => setNeedRefresh(false)}
                   disabled={isUpdatingApp}
-                  className="rounded-2xl border border-sky-200 bg-white px-3 py-2 font-medium text-sky-800 transition hover:bg-sky-100"
+                  className="app-button-secondary"
                 >
                   {t("common.actions.later")}
                 </button>
@@ -234,11 +237,11 @@ export function PwaManager() {
           ) : null}
 
           {deferredInstallPrompt ? (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-              <div className="font-semibold text-slate-900">
+            <div className="app-card-inset px-4 py-3">
+              <div className="font-semibold">
                 {t("components.pwaManager.install.title")}
               </div>
-              <p className="mt-1 text-slate-600">
+              <p className="mt-1 text-[var(--ip-text-soft)]">
                 {t("components.pwaManager.install.body")}
               </p>
               <div className="mt-3 flex gap-2">
@@ -246,7 +249,7 @@ export function PwaManager() {
                   type="button"
                   onClick={() => void handleInstall()}
                   disabled={isInstalling}
-                  className="rounded-2xl bg-slate-900 px-3 py-2 font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
+                  className="app-button-primary"
                 >
                   {isInstalling
                     ? t("components.pwaManager.install.preparing")
@@ -255,7 +258,7 @@ export function PwaManager() {
                 <button
                   type="button"
                   onClick={() => setDeferredInstallPrompt(null)}
-                  className="rounded-2xl border border-slate-200 bg-white px-3 py-2 font-medium text-slate-700 transition hover:bg-slate-100"
+                  className="app-button-secondary"
                 >
                   {t("common.actions.notNow")}
                 </button>

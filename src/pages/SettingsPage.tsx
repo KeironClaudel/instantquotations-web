@@ -1,3 +1,4 @@
+import { CompanyDocumentPreview } from "@/components/ui/CompanyDocumentPreview";
 import { PageLoader } from "@/components/ui/PageLoader";
 import { useTranslation } from "react-i18next";
 import { useSettingsPage } from "@/hooks/pages/company/useSettingsPage";
@@ -31,7 +32,7 @@ export function SettingsPage() {
     incomplete:
       "border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200",
     missing:
-      "border border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200",
+      "border border-[var(--ip-border-strong)] bg-[var(--ip-surface-muted)] text-[var(--ip-text)]",
   }[emailDeliveryStatus];
 
   const emailDeliveryStatusLabel = t(`pages.settings.emailDeliveryStatus.${emailDeliveryStatus}.label`);
@@ -72,8 +73,8 @@ export function SettingsPage() {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.displayName")}</label>
-                <input
+                <label htmlFor="company-settings-display-name" className="mb-1 block text-sm font-medium">{t("common.labels.displayName")}</label>
+                <input id="company-settings-display-name"
                   className={inputClassName}
                   value={form.displayName}
                   onChange={(event) => updateField("displayName", event.target.value)}
@@ -82,8 +83,8 @@ export function SettingsPage() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.legalName")}</label>
-                <input
+                <label htmlFor="company-settings-legal-name" className="mb-1 block text-sm font-medium">{t("common.labels.legalName")}</label>
+                <input id="company-settings-legal-name"
                   className={inputClassName}
                   value={form.legalName}
                   onChange={(event) => updateField("legalName", event.target.value)}
@@ -91,8 +92,8 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.website")}</label>
-                <input
+                <label htmlFor="company-settings-website" className="mb-1 block text-sm font-medium">{t("common.labels.website")}</label>
+                <input id="company-settings-website"
                   className={inputClassName}
                   value={form.website}
                   onChange={(event) => updateField("website", event.target.value)}
@@ -100,8 +101,8 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.phone")}</label>
-                <input
+                <label htmlFor="company-settings-phone" className="mb-1 block text-sm font-medium">{t("common.labels.phone")}</label>
+                <input id="company-settings-phone"
                   className={inputClassName}
                   value={form.phone}
                   onChange={(event) => updateField("phone", event.target.value)}
@@ -109,8 +110,8 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.email")}</label>
-                <input
+                <label htmlFor="company-settings-email" className="mb-1 block text-sm font-medium">{t("common.labels.email")}</label>
+                <input id="company-settings-email"
                   type="email"
                   className={inputClassName}
                   value={form.email}
@@ -119,8 +120,8 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.address")}</label>
-                <input
+                <label htmlFor="company-settings-address" className="mb-1 block text-sm font-medium">{t("common.labels.address")}</label>
+                <input id="company-settings-address"
                   className={inputClassName}
                   value={form.address}
                   onChange={(event) => updateField("address", event.target.value)}
@@ -128,8 +129,8 @@ export function SettingsPage() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("common.labels.termsAndConditions")}</label>
-                <textarea
+                <label htmlFor="company-settings-terms-and-conditions" className="mb-1 block text-sm font-medium">{t("common.labels.termsAndConditions")}</label>
+                <textarea id="company-settings-terms-and-conditions"
                   className={textareaClassName}
                   value={form.termsAndConditions}
                   onChange={(event) => updateField("termsAndConditions", event.target.value)}
@@ -149,18 +150,18 @@ export function SettingsPage() {
               </span>
             </div>
 
-            <p className="text-sm leading-6 text-slate-600 dark:text-slate-400">
+            <p className="text-sm leading-6 text-[var(--ip-text-soft)]">
               {t("pages.settings.emailDeliveryDescription")}
             </p>
 
-            <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-xs leading-5 text-[var(--ip-text-soft)]">
               {emailDeliveryStatusHelp}
             </p>
 
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("pages.settings.resendApiKey")}</label>
-                <input
+                <label htmlFor="company-settings-resend-api-key" className="mb-1 block text-sm font-medium">{t("pages.settings.resendApiKey")}</label>
+                <input id="company-settings-resend-api-key"
                   type="password"
                   className={inputClassName}
                   value={form.resendApiKey}
@@ -168,29 +169,29 @@ export function SettingsPage() {
                   placeholder={companySettings?.hasResendApiKeyConfigured ? t("pages.settings.apiKeyConfiguredPlaceholder") : "re_..."}
                   autoComplete="new-password"
                 />
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--ip-text-soft)]">
                   {companySettings?.hasResendApiKeyConfigured
                     ? t("pages.settings.apiKeyConfiguredHelp")
                     : t("pages.settings.apiKeyMissingHelp")}
                 </p>
               </div>
 
-              <div className="md:col-span-2 flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-950">
+              <div className="md:col-span-2 flex items-center gap-3 rounded-2xl border border-[var(--ip-border)] bg-[var(--ip-surface-muted)] px-4 py-3">
                 <input
                   id="clearResendApiKey"
                   type="checkbox"
                   checked={form.clearResendApiKey}
                   onChange={(event) => updateField("clearResendApiKey", event.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-400 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                  className="h-4 w-4 accent-[var(--ip-primary)]"
                 />
-                <label htmlFor="clearResendApiKey" className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                <label htmlFor="clearResendApiKey" className="text-sm font-medium text-[var(--ip-text)]">
                   {t("pages.settings.clearResendApiKey")}
                 </label>
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.settings.resendSenderEmail")}</label>
-                <input
+                <label htmlFor="company-settings-resend-sender-email" className="mb-1 block text-sm font-medium">{t("pages.settings.resendSenderEmail")}</label>
+                <input id="company-settings-resend-sender-email"
                   type="email"
                   className={inputClassName}
                   value={form.resendSenderEmail}
@@ -200,8 +201,8 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.settings.resendSenderName")}</label>
-                <input
+                <label htmlFor="company-settings-resend-sender-name" className="mb-1 block text-sm font-medium">{t("pages.settings.resendSenderName")}</label>
+                <input id="company-settings-resend-sender-name"
                   className={inputClassName}
                   value={form.resendSenderName}
                   onChange={(event) => updateField("resendSenderName", event.target.value)}
@@ -210,8 +211,8 @@ export function SettingsPage() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("pages.settings.resendReplyToEmail")}</label>
-                <input
+                <label htmlFor="company-settings-resend-reply-to-email" className="mb-1 block text-sm font-medium">{t("pages.settings.resendReplyToEmail")}</label>
+                <input id="company-settings-resend-reply-to-email"
                   type="email"
                   className={inputClassName}
                   value={form.resendReplyToEmail}
@@ -229,8 +230,8 @@ export function SettingsPage() {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.settings.primaryColor")}</label>
-                <input
+                <label htmlFor="company-settings-primary-color" className="mb-1 block text-sm font-medium">{t("pages.settings.primaryColor")}</label>
+                <input id="company-settings-primary-color"
                   type="color"
                   className="app-swatch"
                   value={form.primaryColor}
@@ -239,8 +240,8 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.settings.secondaryColor")}</label>
-                <input
+                <label htmlFor="company-settings-secondary-color" className="mb-1 block text-sm font-medium">{t("pages.settings.secondaryColor")}</label>
+                <input id="company-settings-secondary-color"
                   type="color"
                   className="app-swatch"
                   value={form.secondaryColor}
@@ -249,8 +250,8 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.settings.accentColor")}</label>
-                <input
+                <label htmlFor="company-settings-accent-color" className="mb-1 block text-sm font-medium">{t("pages.settings.accentColor")}</label>
+                <input id="company-settings-accent-color"
                   type="color"
                   className="app-swatch"
                   value={form.accentColor}
@@ -259,8 +260,8 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.taxPercentage")}</label>
-                <input
+                <label htmlFor="company-settings-tax-percentage" className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.taxPercentage")}</label>
+                <input id="company-settings-tax-percentage"
                   type="number"
                   min="0"
                   max="100"
@@ -272,8 +273,8 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.currencySymbol")}</label>
-                <input
+                <label htmlFor="company-settings-currency-symbol" className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.currencySymbol")}</label>
+                <input id="company-settings-currency-symbol"
                   className={inputClassName}
                   value={form.currencySymbol}
                   onChange={(event) => updateField("currencySymbol", event.target.value)}
@@ -281,8 +282,8 @@ export function SettingsPage() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.taxLabel")}</label>
-                <input
+                <label htmlFor="company-settings-tax-label" className="mb-1 block text-sm font-medium">{t("pages.onboardingCompany.taxLabel")}</label>
+                <input id="company-settings-tax-label"
                   className={inputClassName}
                   value={form.taxLabel}
                   onChange={(event) => updateField("taxLabel", event.target.value)}
@@ -314,7 +315,7 @@ export function SettingsPage() {
 
             <div className="flex flex-col items-center gap-4">
               {companySettings?.logoUrl ? (
-                <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-950">
+                <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-[var(--ip-border)] bg-[var(--ip-surface)] shadow-sm">
                   <img
                     src={companySettings.logoUrl}
                     alt={companySettings.displayName}
@@ -322,7 +323,7 @@ export function SettingsPage() {
                   />
                 </div>
               ) : (
-                <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-slate-50 text-center text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400">
+                <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-dashed border-[var(--ip-border-strong)] bg-[var(--ip-surface-muted)] text-center text-xs font-medium text-[var(--ip-text-soft)]">
                   {t("pages.settings.noLogo")}
                 </div>
               )}
@@ -345,44 +346,13 @@ export function SettingsPage() {
               {t("pages.settings.livePreview")}
             </h2>
 
-            <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-              <div
-                className="rounded-3xl p-4 text-white"
-                style={{ backgroundColor: previewStyles.primaryColor }}
-              >
-                <div className="text-sm uppercase tracking-wide text-white/80">
-                  {previewStyles.numberPreview}
-                </div>
-
-                <div className="mt-2 text-xl font-semibold">
-                  {previewStyles.displayName}
-                </div>
-
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div
-                    className="rounded-2xl p-3 text-slate-900"
-                    style={{ backgroundColor: previewStyles.secondaryColor }}
-                  >
-                    <div className="text-xs uppercase tracking-wide text-slate-600">
-                      {t("common.finance.tax")}
-                    </div>
-                    <div className="mt-1 font-semibold">
-                      {previewStyles.taxLabel} ({previewStyles.taxPercentage}%)
-                    </div>
-                  </div>
-
-                  <div
-                    className="rounded-2xl p-3 text-slate-900"
-                    style={{ backgroundColor: previewStyles.accentColor }}
-                  >
-                    <div className="text-xs uppercase tracking-wide text-slate-600">
-                      {t("common.finance.currency")}
-                    </div>
-                    <div className="mt-1 font-semibold">{previewStyles.currencySymbol}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <CompanyDocumentPreview
+              number={previewStyles.numberPreview}
+              name={previewStyles.displayName}
+              tax={previewStyles.taxLabel + " (" + previewStyles.taxPercentage + "%)"}
+              currency={previewStyles.currencySymbol}
+              colors={{ primary: previewStyles.primaryColor, secondary: previewStyles.secondaryColor, accent: previewStyles.accentColor }}
+            />
           </section>
         </div>
       </div>

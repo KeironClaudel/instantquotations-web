@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useResetPasswordPage } from "@/hooks/pages/auth/useResetPasswordPage";
-import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
-import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import { PasswordPageLayout } from "@/components/layout/PasswordPageLayout";
 
 export function ResetPasswordPage() {
   const { t } = useTranslation();
@@ -18,28 +17,8 @@ export function ResetPasswordPage() {
   } = useResetPasswordPage();
 
   return (
-    <div className="app-auth-shell password-auth-shell">
-      <div className="app-auth-frame">
-        <div className="password-auth-content">
-          <section className="app-auth-card">
-          <div className="password-auth-toolbar">
-            <div className="app-page-badge">{t("components.appShell.workspace")}</div>
-            <div className="password-auth-controls">
-              <LanguageSwitcher compact />
-              <ThemeSwitcher compact />
-            </div>
-          </div>
-
-          <div className="mb-6">
-            <h1 className="mt-4 text-2xl font-extrabold tracking-[-0.03em] text-[var(--ip-text)]">
-              {t("pages.resetPassword.title")}
-            </h1>
-            <p className="mt-2 text-sm leading-7 text-[var(--ip-text-soft)]">
-              {t("pages.resetPassword.description")}
-            </p>
-          </div>
-
-        <form className="app-auth-form" onSubmit={handleSubmit}>
+    <PasswordPageLayout title={t("pages.resetPassword.title")} description={t("pages.resetPassword.description")}>
+      <form className="app-auth-form" onSubmit={handleSubmit}>
           <div>
             <label
               className="app-label"
@@ -49,6 +28,7 @@ export function ResetPasswordPage() {
             </label>
             <input
               id="new-password"
+              aria-describedby="password-requirements"
               type="password"
               className="app-input"
               value={newPassword}
@@ -56,7 +36,7 @@ export function ResetPasswordPage() {
               autoComplete="new-password"
               required
             />
-            <p className="app-helper">
+            <p id="password-requirements" className="app-helper">
               {t("pages.resetPassword.passwordHint")}
             </p>
           </div>
@@ -80,13 +60,14 @@ export function ResetPasswordPage() {
           </div>
 
           {!token ? (
-            <div className="app-feedback-warning">
+            <div className="app-feedback-warning" role="status">
               {t("pages.resetPassword.invalidTokenBanner")}
             </div>
           ) : null}
 
           {feedback ? (
             <div
+              role={feedback.type === "success" ? "status" : "alert"}
               className={`${
                 feedback.type === "success"
                   ? "app-feedback-success"
@@ -111,9 +92,6 @@ export function ResetPasswordPage() {
             </Link>
           </div>
         </form>
-          </section>
-        </div>
-      </div>
-    </div>
+    </PasswordPageLayout>
   );
 }
