@@ -50,6 +50,7 @@ export const en = {
       termsAndConditions: "Terms and Conditions",
       website: "Website",
     },
+    quotationEmailSubject: "Quotation {{number}}",
     statuses: {
       accepted: "Accepted",
       all: "All",

@@ -259,8 +259,13 @@ body { color: var(--ip-text); font-family: Inter, "Segoe UI", system-ui, sans-se
 .recent-heading .app-icon { width: 15px; height: 15px; }
 .dashboard-recent {
   --recent-inline-padding: 15px;
+  --recent-document-width: 32px;
+  --recent-arrow-width: 14px;
   display: grid;
-  grid-template-columns: 32px [quotation] minmax(0, 1.25fr) minmax(75px, .8fr) minmax(max-content, .8fr) minmax(0, max-content) 14px;
+  grid-template-columns:
+    calc(var(--recent-document-width) + var(--recent-inline-padding))
+    [quotation] minmax(0, 1.25fr) minmax(75px, .8fr) minmax(max-content, .8fr) minmax(0, max-content)
+    calc(var(--recent-arrow-width) + var(--recent-inline-padding));
   column-gap: 9px;
 }
 .dashboard-recent-head, .dashboard-recent-list, .dashboard-recent-list > li, .recent-row {
@@ -282,10 +287,10 @@ body { color: var(--ip-text); font-family: Inter, "Segoe UI", system-ui, sans-se
 .dashboard-recent-head > :last-child { text-align: right; }
 .recent-row { min-height: 60px; padding: 7px var(--recent-inline-padding); border-color: var(--workspace-rule); font-size: 12px; }
 .recent-row:hover { background: var(--ip-surface-muted); }
-.recent-row > .app-icon { width: 14px; }
-.recent-document { display: grid; place-items: center; width: 32px; height: 35px; border-radius: 7px; }
+.recent-row > .app-icon { width: var(--recent-arrow-width); }
+.recent-document { display: grid; place-items: center; width: var(--recent-document-width); height: 35px; border-radius: 7px; }
 .recent-document .app-icon { width: 16px; height: 16px; }
-.recent-name { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.recent-name { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .recent-name strong, .recent-amount { font-size: 13px; font-weight: 650; line-height: 1.25; }
 .recent-name small, .recent-date { color: var(--ip-text-soft); font-size: 11px; }
 .recent-amount { text-align: right; font-variant-numeric: tabular-nums; }

@@ -51,6 +51,7 @@ export const es = {
       termsAndConditions: "Términos y condiciones",
       website: "Sitio web",
     },
+    quotationEmailSubject: "Cotización {{number}}",
     statuses: {
       accepted: "Aceptada",
       all: "Todos",
@@ -254,7 +255,7 @@ export const es = {
       noProformYetTitle: "Todavía no hay una cotización creada",
       noProformYetDescription:
         "Completa el formulario para generar una cotización y desbloquear descarga PDF, enlace para compartir y envío por correo.",
-      proformCreated: "Cotizaci+�n creada",
+      proformCreated: "Cotización creada",
       statusPrefix: "Estado: {{status}}",
       taxLabel: "Impuesto: {{tax}}%",
       proformActions: "Acciones de la cotización",
@@ -346,7 +347,7 @@ export const es = {
       sharing: "Compartiendo...",
       sendToClientEmail: "Enviar al correo del cliente",
       sending: "Enviando...",
-      proformNotFoundTitle: "Cotizaci+�n no encontrada",
+      proformNotFoundTitle: "Cotización no encontrada",
       proformNotFoundDescription:
         "La cotización solicitada no pudo cargarse o no existe.",
       backToProforms: "Volver a cotizaciones",

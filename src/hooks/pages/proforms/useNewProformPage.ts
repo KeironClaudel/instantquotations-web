@@ -66,7 +66,7 @@ export function useNewProformPage() {
   const [createdProform, setCreatedProform] = useState<CreatedProformSummary | null>(null);
   const [shareUrlValue, setShareUrlValue] = useState<string | null>(null);
   const [emailTo, setEmailTo] = useState("");
-  const [emailSubject, setEmailSubject] = useState("");
+  const [customEmailSubject, setEmailSubject] = useState<string | null>(null);
   const [emailMessage, setEmailMessage] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
@@ -74,6 +74,11 @@ export function useNewProformPage() {
   const [isCreatingShareLink, setIsCreatingShareLink] = useState(false);
   const [isCopyingShareLink, setIsCopyingShareLink] = useState(false);
   const [queuedNotice, setQueuedNotice] = useState<QueueNotice>(null);
+
+  const defaultEmailSubject = createdProform
+    ? t("common.quotationEmailSubject", { number: createdProform.number })
+    : "";
+  const emailSubject = customEmailSubject ?? defaultEmailSubject;
 
   useEffect(() => {
     async function loadClients() {
@@ -335,7 +340,7 @@ export function useNewProformPage() {
       const response = await sendProformByEmail({
         message: emailMessage.trim() || null,
         proformId: createdProform.id,
-        subject: emailSubject.trim() || null,
+        subject: emailSubject.trim() || defaultEmailSubject,
         toEmail: emailTo.trim(),
       });
 
@@ -466,7 +471,7 @@ export function useNewProformPage() {
       });
       setShareUrlValue(null);
       setEmailTo(clientEmail.trim());
-      setEmailSubject(`Quotation ${response.number}`);
+      setEmailSubject(null);
       setEmailMessage("");
       resetDraftForm();
     } catch {

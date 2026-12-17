@@ -160,7 +160,7 @@ export function useProformDetailsPage() {
       const response = await sendProformByEmail({
         message: null,
         proformId: proform.id,
-        subject: `Quotation ${proform.number}`,
+        subject: t("common.quotationEmailSubject", { number: proform.number }),
         toEmail: proform.clientEmail,
       });
 
