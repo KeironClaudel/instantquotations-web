@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -47,6 +47,9 @@ export function ClientsPage() {
   const locale = i18n.resolvedLanguage?.startsWith("es") ? "es" : "en";
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get("search") ?? "";
+  const hasSearch = search.trim().length > 0;
+  const searchInput = useRef<HTMLInputElement>(null);
+
   function setSearch(value: string) {
     setSearchParams(current => {
       const next = new URLSearchParams(current);
@@ -214,20 +217,31 @@ export function ClientsPage() {
         <section className="app-card p-5 sm:p-6">
           <div className="mb-4">
             <label htmlFor="client-search" className="mb-1 block text-sm font-medium text-[var(--ip-text)]">{t("pages.clients.search")}</label>
-            <input
-              className={inputClassName}
-              id="client-search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t("pages.clients.searchPlaceholder")}
-              autoComplete="off"
-            />
+            <div className="flex items-center gap-2">
+              <input
+                ref={searchInput}
+                className={`${inputClassName} min-w-0 flex-1`}
+                id="client-search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t("pages.clients.searchPlaceholder")}
+                autoComplete="off"
+              />
+              {hasSearch ? (
+                <button type="button" className="app-button-secondary shrink-0" onClick={() => {
+                  setSearch("");
+                  searchInput.current?.focus();
+                }}>
+                  {t("pages.clients.clearSearch")}
+                </button>
+              ) : null}
+            </div>
           </div>
 
           {filteredClients.length === 0 ? (
             <EmptyState
-              title={t("pages.clients.emptyTitle")}
-              description={t("pages.clients.emptyDescription")}
+              title={t(hasSearch ? "pages.clients.noMatchesTitle" : "pages.clients.emptyTitle")}
+              description={t(hasSearch ? "pages.clients.noMatchesDescription" : "pages.clients.emptyDescription")}
             />
           ) : (
             <div className="space-y-3">

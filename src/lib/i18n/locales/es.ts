@@ -404,7 +404,7 @@ export const es = {
       editClient: "Editar cliente",
       createClient: "Crear cliente",
       formDescription:
-        "Primero elige el tipo de cédula; el campo del número se habilita cuando ya exista un tipo seleccionado.",
+        "La identificación es opcional. Si la registras, indica el tipo y el número.",
       clientName: "Nombre del cliente",
       clientEmail: "Correo del cliente",
       clientPhone: "Teléfono del cliente",
@@ -413,6 +413,9 @@ export const es = {
       identificationNumber: "Número de identificación",
       search: "Buscar clientes",
       searchPlaceholder: "Busca por nombre, correo o identificación...",
+      clearSearch: "Limpiar búsqueda",
+      noMatchesTitle: "No se encontraron clientes",
+      noMatchesDescription: "Cambia la búsqueda o límpiala para ver todos los clientes.",
       emptyTitle: "Todavía no hay clientes",
       emptyDescription: "Crea tu primer cliente para reutilizarlo al construir cotizaciones.",
       saveChanges: "Guardar cambios",

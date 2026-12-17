@@ -403,7 +403,7 @@ export const en = {
       editClient: "Edit Client",
       createClient: "Create Client",
       formDescription:
-        "Choose the identification type first; the number field unlocks once a type is selected.",
+        "Identification is optional. If you provide it, enter both the type and number.",
       clientName: "Client Name",
       clientEmail: "Client Email",
       clientPhone: "Client Phone",
@@ -412,6 +412,9 @@ export const en = {
       identificationNumber: "Identification Number",
       search: "Search clients",
       searchPlaceholder: "Search by name, email, or identification...",
+      clearSearch: "Clear search",
+      noMatchesTitle: "No matching clients",
+      noMatchesDescription: "Change or clear the search to see all clients.",
       emptyTitle: "No clients yet",
       emptyDescription: "Create your first client to reuse it while building quotations.",
       saveChanges: "Save Changes",

@@ -25,13 +25,21 @@ export function NewClientPage() {
       setError(t("pages.clients.feedback.nameRequired"));
       return;
     }
-    if (!form.identificationType || !form.identificationNumber.trim()) {
+    const identificationType = form.identificationType || null;
+    const identificationNumber = form.identificationNumber.trim() || null;
+    if (Boolean(identificationType) !== Boolean(identificationNumber)) {
       setError(t("pages.clients.feedback.identificationRequired"));
       return;
     }
     setSaving(true);
     try {
-      await createClient({ name: form.name.trim(), email: form.email.trim() || null, phone: form.phone.trim() || null, identificationType: form.identificationType, identificationNumber: form.identificationNumber.trim() });
+      await createClient({
+        name: form.name.trim(),
+        email: form.email.trim() || null,
+        phone: form.phone.trim() || null,
+        identificationType,
+        identificationNumber,
+      });
       navigate("/app/clients", { replace: true });
     } catch {
       setError(t("pages.clients.feedback.saveFailed"));
@@ -62,16 +70,16 @@ export function NewClientPage() {
             <input id="new-client-phone" className="app-input" type="tel" value={form.phone} onChange={event => update("phone", event.target.value)} placeholder="8888-8888" autoComplete="tel" />
           </div>
           <div>
-            <label className="app-label" htmlFor="new-client-id-type">{t("pages.clients.identificationType")} <span className="required-mark" aria-hidden="true">*</span></label>
-            <select id="new-client-id-type" className="app-select" value={form.identificationType} onChange={event => setForm(current => ({ ...current, identificationType: event.target.value as ClientIdentificationType | "", identificationNumber: "" }))} required>
+            <label className="app-label" htmlFor="new-client-id-type">{t("pages.clients.identificationType")}</label>
+            <select id="new-client-id-type" className="app-select" value={form.identificationType} onChange={event => setForm(current => ({ ...current, identificationType: event.target.value as ClientIdentificationType | "", identificationNumber: "" }))}>
               <option value="">{es ? "Selecciona un tipo" : "Select a type"}</option>
               <option value="PhysicalId">{getClientIdentificationTypeLabel("PhysicalId", es ? "es" : "en")}</option>
               <option value="LegalEntityId">{getClientIdentificationTypeLabel("LegalEntityId", es ? "es" : "en")}</option>
             </select>
           </div>
           <div>
-            <label className="app-label" htmlFor="new-client-id-number">{t("pages.clients.identificationNumber")} <span className="required-mark" aria-hidden="true">*</span></label>
-            <input id="new-client-id-number" className="app-input" value={form.identificationNumber} onChange={event => update("identificationNumber", event.target.value)} placeholder={es ? "Número de identificación" : "Identification number"} disabled={!form.identificationType} required aria-describedby="client-identification-help" />
+            <label className="app-label" htmlFor="new-client-id-number">{t("pages.clients.identificationNumber")}</label>
+            <input id="new-client-id-number" className="app-input" value={form.identificationNumber} onChange={event => update("identificationNumber", event.target.value)} placeholder={es ? "Número de identificación" : "Identification number"} disabled={!form.identificationType} required={Boolean(form.identificationType)} aria-describedby="client-identification-help" />
           </div>
         </div>
         <p id="client-identification-help" className="app-helper">{t("pages.clients.formDescription")}</p>
