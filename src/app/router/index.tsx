@@ -8,7 +8,7 @@ import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { SettingsPage } from "@/pages/SettingsPage";
-import { NewProformPage } from "@/pages/NewProformPage";
+import { QuotationEditorPage } from "@/pages/EditProformPage";
 import { OnboardingCompanyPage } from "@/pages/OnboardingCompanyPage";
 import { ProformsListPage } from "@/pages/ProformsListPage";
 import { ProformDetailsPage } from "@/pages/ProformDetailsPage";
@@ -54,11 +54,15 @@ export const router = createBrowserRouter([
       },
       {
         path: "proforms/new",
-        element: <NewProformPage />,
+        element: <QuotationEditorPage />,
       },
       {
         path: "proforms",
         element: <ProformsListPage />,
+      },
+      {
+        path: "proforms/:id/edit",
+        element: <QuotationEditorPage />,
       },
       {
         path: "proforms/:id",

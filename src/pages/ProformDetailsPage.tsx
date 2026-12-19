@@ -7,7 +7,7 @@ import { PageLoader } from "@/components/ui/PageLoader";
 import { ShareLinkField } from "@/components/ui/ShareLinkField";
 import { formatMoneyAmount } from "@/lib/utils/numberFormat";
 import { getClientIdentificationTypeLabel } from "@/lib/utils/proformCurrency";
-import { getProformStatusBadgeClassName, getProformStatusLabel } from "@/lib/utils/proformStatus";
+import { canEditProform, getProformStatusBadgeClassName, getProformStatusLabel } from "@/lib/utils/proformStatus";
 import { useProformDetailsPage } from "@/hooks/pages/proforms/useProformDetailsPage";
 
 type DetailTab = "information" | "products" | "service" | "conditions";
@@ -108,7 +108,13 @@ function ProformDetails() {
           <p>{t("pages.proformDetails.createdOn", { clientName: proform.clientName, date: issuedAtLabel })}</p>
         </div>
       </header>
+      {!canEditProform(proform.status) && <p className="app-helper mb-3">{t("pages.editProform.locked")}</p>}
       <div className="quote-actions">
+        {canEditProform(proform.status) && (
+          <Link className="app-button-secondary" to={"/app/proforms/" + proform.id + "/edit"}>
+            {t("pages.editProform.edit")}
+          </Link>
+        )}
         <button type="button" onClick={() => void handleDownloadPdf()} disabled={isDownloading} aria-label={t("pages.proformDetails.downloadPdf")}><Icon name="document" /><span>{isDownloading ? t("pages.proformDetails.downloading") : "PDF"}</span></button>
         <button type="button" onClick={() => void handleShare()} disabled={isSharing}><Icon name="share" /><span>{isSharing ? t("pages.proformDetails.sharing") : t("pages.proformDetails.share")}</span></button>
         <button type="button" onClick={() => confirm("send")} disabled={isSendingToClientEmail || !proform.clientEmail} title={!proform.clientEmail ? t("pages.proformDetails.feedback.missingClientEmail") : undefined}><Icon name="send" /><span>{isSendingToClientEmail ? t("pages.proformDetails.sending") : es ? "Enviar al cliente" : "Send to client"}</span></button>

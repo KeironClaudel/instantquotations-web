@@ -26,6 +26,7 @@ export type ProformDetailsItem = {
 };
 
 export type ProformDetails = {
+  version: string;
   id: string;
   number: string;
   clientId: string | null;

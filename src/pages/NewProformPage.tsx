@@ -8,6 +8,8 @@ import { getClientIdentificationTypeLabel, getProformCurrencySymbol } from "@/li
 import { getProformStatusBadgeClassName, getProformStatusLabel } from "@/lib/utils/proformStatus";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import type { DraftStore } from "@/lib/offline/quotationDrafts";
+import type { ProformDetails } from "@/types/proformHistory";
 import { useNewProformPage } from "@/hooks/pages/proforms/useNewProformPage";
 
 const inputClassName =
@@ -19,10 +21,15 @@ const textareaClassName =
 const sectionTextareaClassName =
   "app-textarea min-h-24";
 
-export function NewProformPage() {
+type EditorProps = { initial?: ProformDetails; store: DraftStore | null; offline?: boolean };
+
+export function NewProformPage({ initial, store, offline }: EditorProps) {
+  const backTo = initial ? "/app/proforms/" + initial.id : "/app/proforms";
   const { i18n, t } = useTranslation();
   const {
     addItem,
+    draft,
+    discardDraft,
     applyClientSnapshot,
     clientEmail,
     clientIdentificationNumber,
@@ -54,6 +61,7 @@ export function NewProformPage() {
     location,
     paymentConditions,
     queuedNotice,
+    moveItem,
     removeItem,
     resetCreatedProform,
     scopeOfWork,
@@ -84,7 +92,12 @@ export function NewProformPage() {
     updateItem,
     clearSelectedClient,
     canPerformQuotationActions,
-  } = useNewProformPage();
+  } = useNewProformPage(store, initial);
+  const locked = draft.status === "stale" || draft.status === "conflict";
+  const warning = locked || draft.status === "error";
+  const savedTime = draft.savedAt && new Date(draft.savedAt).toLocaleString(i18n.resolvedLanguage, {
+    dateStyle: "short", timeStyle: "short",
+  });
 
   const resultRegion = useRef<HTMLDivElement>(null);
   const createdId = createdProform?.id;
@@ -100,19 +113,32 @@ export function NewProformPage() {
   return (
     <div className="mx-auto max-w-7xl">
       <div className="app-page-head">
-        <Link className="quotation-editor-back" to="/app/proforms">
-          <span aria-hidden="true">←</span>{locale === "es" ? "Todas las cotizaciones" : "All quotations"}
+        <Link className="quotation-editor-back" to={backTo}>
+          <span aria-hidden="true">←</span>{initial ? initial.number : locale === "es" ? "Todas las cotizaciones" : "All quotations"}
         </Link>
         <div className="mt-3">
           <SectionHeader
-            title={t("pages.newProform.title")}
-            description={t("pages.newProform.description")}
+            title={initial ? t("pages.editProform.title", { number: initial.number }) : t("pages.newProform.title")}
+            description={initial ? t("pages.editProform.description") : t("pages.newProform.description")}
           />
         </div>
       </div>
 
+      <div className={"mb-4 flex flex-wrap items-center justify-between gap-2 text-sm " +
+        (warning ? "app-feedback-warning" : "text-[var(--ip-text-soft)]")}>
+        <div data-draft-state={draft.status} role={warning ? "alert" : undefined}>
+          {t("pages.drafts." + draft.status, { time: savedTime })}
+          {offline && <p>{t("pages.drafts.offline")}</p>}
+        </div>
+        {store && draft.status !== "clean" && draft.status !== "conflict" && (
+          <button type="button" className="app-button-ghost" disabled={isSubmitting}
+            onClick={() => void discardDraft()}>
+            {t("pages.drafts.discard")}
+          </button>
+        )}
+      </div>
       <form onSubmit={handleSubmit}>
-        <div className="quotation-editor">
+        <fieldset className="quotation-editor min-w-0" disabled={isSubmitting || locked}>
           <div className="quotation-editor-main">
             {!canPerformQuotationActions ? (
               <div className="app-feedback-warning">
@@ -308,13 +334,26 @@ export function NewProformPage() {
                         {t("pages.newProform.itemNumber", { index: index + 1 })}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.id)}
-                        className="quotation-editor-remove text-sm font-semibold hover:underline"
-                      >
-                        {t("pages.newProform.remove")}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {items.length > 1 && (
+                          <>
+                            <button type="button" className="app-button-secondary" disabled={index === 0}
+                              aria-label={t("pages.editProform.moveUp", { index: index + 1 })}
+                              onClick={() => moveItem(index, -1)}>↑</button>
+                            <button type="button" className="app-button-secondary" disabled={index === items.length - 1}
+                              aria-label={t("pages.editProform.moveDown", { index: index + 1 })}
+                              onClick={() => moveItem(index, 1)}>↓</button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          disabled={items.length === 1}
+                          onClick={() => removeItem(item.id)}
+                          className="quotation-editor-remove text-sm font-semibold hover:underline disabled:opacity-50"
+                        >
+                          {t("pages.newProform.remove")}
+                        </button>
+                      </div>
                     </div>
 
                     <div className="quotation-editor-line-fields">
@@ -506,17 +545,19 @@ export function NewProformPage() {
             <div className="grid gap-3">
               <button
                 type="submit"
-                disabled={isSubmitting || !canPerformQuotationActions}
+                disabled={isSubmitting || locked || !canPerformQuotationActions}
                 className="app-button-primary w-full"
               >
-                {isSubmitting ? t("pages.newProform.creatingProform") : t("pages.newProform.createProform")}
+                {initial
+                  ? t(isSubmitting ? "pages.editProform.saving" : "pages.editProform.save")
+                  : t(isSubmitting ? "pages.newProform.creatingProform" : "pages.newProform.createProform")}
               </button>
 
               <Link
-                to="/app/proforms"
+                to={backTo}
                 className="app-button-secondary"
               >
-                {t("pages.newProform.viewProforms")}
+                {initial ? t("common.actions.cancel") : t("pages.newProform.viewProforms")}
               </Link>
             </div>
 
@@ -530,9 +571,9 @@ export function NewProformPage() {
             ) : null}
 
           </div>
-        </div>
+        </fieldset>
         <div className="quotation-editor-actions" ref={resultRegion} tabIndex={-1}>
-          {!createdProform ? (
+          {!createdProform && !initial ? (
             <EmptyState
               title={t("pages.newProform.noProformYetTitle")}
               description={t("pages.newProform.noProformYetDescription")}

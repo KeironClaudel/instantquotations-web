@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/app/providers/useAuth";
 import { getClients } from "@/lib/api/clientApi";
-import { createProform } from "@/lib/api/proformApi";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import { useDraftAutosave } from "@/hooks/pages/proforms/useDraftAutosave";
+import type { DraftStore, DraftForm } from "@/lib/offline/quotationDrafts";
+import type { ProformDetails } from "@/types/proformHistory";
+import { createProform, updateProform } from "@/lib/api/proformApi";
 import { createProformShareLink, downloadProformPdf, sendProformByEmail } from "@/lib/api/proformActionsApi";
 import { copyTextToClipboard } from "@/lib/utils/clipboard";
 import { downloadBlobFile } from "@/lib/utils/fileDownload";
@@ -13,11 +18,11 @@ import {
   calculateTaxAmount,
   calculateTotal,
 } from "@/lib/utils/proformCalculations";
-import { getProformCurrencySymbol, type ProformCurrency } from "@/lib/utils/proformCurrency";
+import { getProformCurrencySymbol } from "@/lib/utils/proformCurrency";
 import { shareFile, shareUrl } from "@/lib/utils/share";
-import type { ClientIdentificationType, ClientRecord } from "@/types/client";
+import type { ClientRecord } from "@/types/client";
 import type { CreatedProformSummary } from "@/types/proformActions";
-import type { ProformItemDraft } from "@/types/proform";
+import type { CreateProformRequest, ProformItemDraft } from "@/types/proform";
 
 type FeedbackState = {
   type: "success" | "error";
@@ -42,25 +47,49 @@ function normalizeClientText(value: string): string {
   return value.trim().toLowerCase();
 }
 
-export function useNewProformPage() {
+function initialForm(initial?: ProformDetails): DraftForm {
+  return {
+    selectedClientId: initial?.clientId ?? null,
+    clientName: initial?.clientName ?? "",
+    clientEmail: initial?.clientEmail ?? "",
+    clientPhone: initial?.clientPhone ?? "",
+    clientIdentificationType: initial?.clientIdentificationType ?? "",
+    clientIdentificationNumber: initial?.clientIdentificationNumber ?? "",
+    currency: initial?.currency ?? "Colones",
+    location: initial?.location ?? initial?.notes ?? "",
+    internalNotes: initial?.internalNotes ?? "",
+    serviceDescription: initial?.serviceDescription ?? "",
+    scopeOfWork: initial?.scopeOfWork ?? "",
+    serviceConditions: initial?.serviceConditions ?? "",
+    paymentConditions: initial?.paymentConditions ?? "",
+    items: initial?.items.map(({ id, description, quantity, unitPrice }) => ({
+      id, description, quantity: String(quantity), unitPrice: String(unitPrice),
+    })) ?? [createEmptyItem()],
+  };
+}
+
+export function useNewProformPage(store: DraftStore | null, initial?: ProformDetails) {
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const { companySettings, companySettingsSource, user } = useAuth();
 
   const [clients, setClients] = useState<ClientRecord[]>([]);
-  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
-  const [clientName, setClientName] = useState("");
-  const [clientEmail, setClientEmail] = useState("");
-  const [clientPhone, setClientPhone] = useState("");
-  const [clientIdentificationType, setClientIdentificationType] = useState<ClientIdentificationType | "">("");
-  const [clientIdentificationNumber, setClientIdentificationNumber] = useState("");
-  const [currency, setCurrency] = useState<ProformCurrency>("Colones");
-  const [location, setLocation] = useState("");
-  const [internalNotes, setInternalNotes] = useState("");
-  const [serviceDescription, setServiceDescription] = useState("");
-  const [scopeOfWork, setScopeOfWork] = useState("");
-  const [serviceConditions, setServiceConditions] = useState("");
-  const [paymentConditions, setPaymentConditions] = useState("");
-  const [items, setItems] = useState<ProformItemDraft[]>([createEmptyItem()]);
+  const [base] = useState(() => initialForm(initial));
+  const [form, setForm] = useState(store?.data?.form ?? base);
+  const draft = useDraftAutosave(store, initial, base, form);
+  const {
+    selectedClientId, clientName, clientEmail, clientPhone, clientIdentificationType, clientIdentificationNumber,
+    currency, location, internalNotes, serviceDescription, scopeOfWork, serviceConditions, paymentConditions, items,
+  } = form;
+
+  function change<K extends keyof DraftForm>(field: K) {
+    return (value: DraftForm[K]) => setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  function setItems(transform: (items: ProformItemDraft[]) => ProformItemDraft[]) {
+    setForm((current) => ({ ...current, items: transform(current.items) }));
+  }
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [createdProform, setCreatedProform] = useState<CreatedProformSummary | null>(null);
@@ -93,7 +122,7 @@ export function useNewProformPage() {
     void loadClients();
   }, []);
 
-  const taxPercentage = companySettings?.taxPercentage ?? 0;
+  const taxPercentage = initial?.taxPercentage ?? companySettings?.taxPercentage ?? 0;
   const subtotal = useMemo(() => calculateSubtotal(items), [items]);
   const taxAmount = useMemo(() => calculateTaxAmount(subtotal, taxPercentage), [subtotal, taxPercentage]);
   const total = useMemo(() => calculateTotal(subtotal, taxAmount), [subtotal, taxAmount]);
@@ -144,38 +173,43 @@ export function useNewProformPage() {
     setItems((current) => [...current, createEmptyItem()]);
   }
 
+  function moveItem(index: number, direction: -1 | 1) {
+    setItems((current) => {
+      const target = index + direction;
+      const item = current[index];
+      if (!item || target < 0 || target >= current.length) return current;
+      const copy = [...current];
+      copy.splice(index, 1);
+      copy.splice(target, 0, item);
+      return copy;
+    });
+  }
+
   function removeItem(itemId: string) {
     setItems((current) => (current.length === 1 ? current : current.filter((item) => item.id !== itemId)));
   }
 
   function applyClientSnapshot(client: ClientRecord) {
-    setSelectedClientId(client.id);
-    setClientName(client.name);
-    setClientEmail(client.email ?? "");
-    setClientPhone(client.phone ?? "");
-    setClientIdentificationType(client.identificationType ?? "");
-    setClientIdentificationNumber(client.identificationNumber ?? "");
+    setForm((current) => ({
+      ...current,
+      selectedClientId: client.id,
+      clientName: client.name,
+      clientEmail: client.email ?? "",
+      clientPhone: client.phone ?? "",
+      clientIdentificationType: client.identificationType ?? "",
+      clientIdentificationNumber: client.identificationNumber ?? "",
+    }));
   }
 
   function clearSelectedClient() {
-    setSelectedClientId(null);
+    change("selectedClientId")(null);
   }
 
-  function resetDraftForm() {
-    setSelectedClientId(null);
-    setClientName("");
-    setClientEmail("");
-    setClientPhone("");
-    setClientIdentificationType("");
-    setClientIdentificationNumber("");
-    setCurrency("Colones");
-    setLocation("");
-    setInternalNotes("");
-    setServiceDescription("");
-    setScopeOfWork("");
-    setServiceConditions("");
-    setPaymentConditions("");
-    setItems([createEmptyItem()]);
+  async function discardDraft() {
+    if (!window.confirm(t("pages.drafts.confirmDiscard"))) return;
+    setIsSubmitting(true);
+    if (await draft.clear()) setForm(base);
+    setIsSubmitting(false);
   }
 
   function resetCreatedProform() {
@@ -366,6 +400,7 @@ export function useNewProformPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting || draft.status === "stale" || draft.status === "conflict") return;
 
     clearFeedback();
 
@@ -374,8 +409,10 @@ export function useNewProformPage() {
       return;
     }
 
+    const existingIds = new Set(initial?.items.map((item) => item.id));
     const normalizedItems = items
       .map((item) => ({
+        id: existingIds.has(item.id) ? item.id : undefined,
         description: item.description.trim(),
         quantity: Number(item.quantity.trim()),
         unitPrice: Number(item.unitPrice.trim()),
@@ -397,6 +434,18 @@ export function useNewProformPage() {
       return;
     }
 
+    if (normalizedItems.length !== items.length || items.some((item) => !item.unitPrice.trim())) {
+      setFeedback(createErrorFeedback(t("pages.editProform.incomplete")));
+      return;
+    }
+
+    if (normalizedItems.some(({ quantity, unitPrice }) =>
+      [quantity, unitPrice].some((value) => Number(value.toFixed(2)) !== value),
+    )) {
+      setFeedback(createErrorFeedback(t("pages.editProform.precision")));
+      return;
+    }
+
     if (normalizedItems.length === 0) {
       setFeedback(createErrorFeedback(t("pages.newProform.feedback.atLeastOneItem")));
       return;
@@ -412,23 +461,33 @@ export function useNewProformPage() {
     setIsSubmitting(true);
 
     try {
+      if (!await draft.prepareSubmit()) return;
+      const quotation: CreateProformRequest = {
+        clientId: selectedClientId,
+        clientEmail: clientEmail.trim() || null,
+        clientIdentificationNumber: clientIdentificationNumber.trim() || null,
+        clientIdentificationType: clientIdentificationType || null,
+        clientName: clientName.trim(),
+        clientPhone: clientPhone.trim() || null,
+        currency,
+        internalNotes: internalNotes.trim() || null,
+        items: normalizedItems,
+        location: location.trim() || null,
+        paymentConditions: paymentConditions.trim() || null,
+        scopeOfWork: scopeOfWork.trim() || null,
+        serviceConditions: serviceConditions.trim() || null,
+        serviceDescription: serviceDescription.trim() || null,
+      };
+
+      if (initial) {
+        await updateProform(initial.id, initial.version, quotation);
+        await draft.clear();
+        await navigate("/app/proforms/" + initial.id, { replace: true });
+        return;
+      }
+
       const result = await createProform(
-        {
-          clientId: selectedClientId,
-          clientEmail: clientEmail.trim() || null,
-          clientIdentificationNumber: clientIdentificationNumber.trim() || null,
-          clientIdentificationType: clientIdentificationType || null,
-          clientName: clientName.trim(),
-          clientPhone: clientPhone.trim() || null,
-          currency,
-          internalNotes: internalNotes.trim() || null,
-          items: normalizedItems,
-          location: location.trim() || null,
-          paymentConditions: paymentConditions.trim() || null,
-          scopeOfWork: scopeOfWork.trim() || null,
-          serviceConditions: serviceConditions.trim() || null,
-          serviceDescription: serviceDescription.trim() || null,
-        },
+        quotation,
         user
           ? {
               queueContext: {
@@ -439,6 +498,8 @@ export function useNewProformPage() {
           : undefined,
       );
 
+      await draft.clear();
+      setForm(base);
       if (result.type === "queued") {
         setCreatedProform(null);
         setShareUrlValue(null);
@@ -447,7 +508,6 @@ export function useNewProformPage() {
           queueId: result.queueId,
         });
         setFeedback(createSuccessFeedback(t("pages.newProform.feedback.queued")));
-        resetDraftForm();
         return;
       }
 
@@ -473,9 +533,12 @@ export function useNewProformPage() {
       setEmailTo(clientEmail.trim());
       setEmailSubject(null);
       setEmailMessage("");
-      resetDraftForm();
-    } catch {
-      setFeedback(createErrorFeedback(t("pages.newProform.feedback.createFailed")));
+    } catch (error) {
+      const conflict = axios.isAxiosError(error) && error.response?.status === 409;
+      const message = initial
+        ? t(conflict ? "pages.editProform.conflict" : "pages.editProform.failed")
+        : t("pages.newProform.feedback.createFailed");
+      setFeedback(createErrorFeedback(message));
     } finally {
       setIsSubmitting(false);
     }
@@ -483,6 +546,8 @@ export function useNewProformPage() {
 
   return {
     addItem,
+    draft,
+    discardDraft,
     applyClientSnapshot,
     clientEmail,
     clientIdentificationNumber,
@@ -517,6 +582,7 @@ export function useNewProformPage() {
     location,
     paymentConditions,
     queuedNotice,
+    moveItem,
     removeItem,
     resetCreatedProform,
     scopeOfWork,
@@ -524,21 +590,21 @@ export function useNewProformPage() {
     selectedClientId,
     serviceConditions,
     serviceDescription,
-    setClientEmail,
-    setClientIdentificationNumber,
-    setClientIdentificationType,
-    setClientName,
-    setClientPhone,
-    setCurrency,
+    setClientEmail: change("clientEmail"),
+    setClientIdentificationNumber: change("clientIdentificationNumber"),
+    setClientIdentificationType: change("clientIdentificationType"),
+    setClientName: change("clientName"),
+    setClientPhone: change("clientPhone"),
+    setCurrency: change("currency"),
     setEmailMessage,
     setEmailSubject,
     setEmailTo,
-    setInternalNotes,
-    setLocation,
-    setPaymentConditions,
-    setScopeOfWork,
-    setServiceConditions,
-    setServiceDescription,
+    setInternalNotes: change("internalNotes"),
+    setLocation: change("location"),
+    setPaymentConditions: change("paymentConditions"),
+    setScopeOfWork: change("scopeOfWork"),
+    setServiceConditions: change("serviceConditions"),
+    setServiceDescription: change("serviceDescription"),
     shareUrlValue,
     showClientSuggestions,
     subtotal,

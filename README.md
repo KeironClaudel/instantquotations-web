@@ -83,6 +83,16 @@ npm run preview
 - `npm run lint`: ESLint
 - `npm run preview`: servir el build localmente
 
+- `npm run test:drafts` compila la PWA en un directorio temporal y ejecuta la prueba de recuperación con una API local simulada. Usa Edge instalado o el canal indicado en `TEST_BROWSER`.
+
+## Borradores locales
+
+La aplicación conserva una cotización nueva y una copia por cada cotización en edición para cada usuario y empresa. En Resumen se pueden retomar desde el mismo perfil de navegador o instalación de la PWA. Al escribir, la aplicación guarda los datos en IndexedDB en intervalos de hasta 250 ms y solicita un guardado inmediato al ocultarse o salir del editor. Un cierre abrupto antes de confirmar la escritura puede perder los últimos cambios.
+
+El contenido se cifra con AES-GCM y una clave no exportable por cuenta guardada en IndexedDB. Esto evita almacenar el formulario como texto plano. Un script con acceso al mismo origen podría usar la clave. El navegador puede eliminar el almacenamiento del sitio y las copias no se sincronizan entre dispositivos. El inicio de una sesión requiere conexión.
+
+El autoguardado no envía solicitudes. Al guardar manualmente, la copia se elimina si la API confirma la operación o si la creación queda en la cola de envíos existente. El cifrado de borradores no se aplica a esa cola. Las ediciones requieren confirmación de la API. Si la versión del servidor cambió, la copia queda en modo de lectura hasta descartarla.
+
 ## Deployment
 
 Vercel despliega el contenido generado por Vite. Mantener sincronizados:

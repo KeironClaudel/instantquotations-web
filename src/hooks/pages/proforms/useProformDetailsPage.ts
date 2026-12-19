@@ -21,7 +21,7 @@ type FeedbackState = {
   message: string;
 } | null;
 
-const editableStatuses = ["Draft", "Sent", "Accepted", "Rejected", "Cancelled"] as const;
+const editableStatuses = ["Draft", "Sent", "Accepted", "Rejected", "Expired", "Cancelled"] as const;
 
 function formatDate(value: string, locale: string): string {
   const date = new Date(value);

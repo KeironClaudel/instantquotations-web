@@ -5,10 +5,11 @@ import { getProforms } from "@/lib/api/proformHistoryApi";
 import { getClients } from "@/lib/api/clientApi";
 import { getProformStatusBadgeClassName, getProformStatusLabel } from "@/lib/utils/proformStatus";
 import { Skeleton, SkeletonRows } from "@/components/ui/Skeleton";
+import { LocalDrafts } from "@/components/pwa/LocalDrafts";
 import { Icon } from "@/components/ui/Icon";
 import type { ProformListItem } from "@/types/proformHistory";
 
-const statuses = ["Draft", "Sent", "Accepted", "Rejected", "Cancelled"] as const;
+const statuses = ["Draft", "Sent", "Accepted", "Rejected", "Expired", "Cancelled"] as const;
 const ranges = [[1, 7], [8, 14], [15, 21], [22, 31]] as const;
 const pageSize = 50;
 
@@ -104,6 +105,7 @@ export function DashboardPage() {
           <p className="app-page-copy">{es ? "Consulta el estado de tus cotizaciones y retoma tus borradores." : "Check quotation statuses and pick up your drafts."}</p></div>
         <Link to="/app/proforms/new" className="app-button-primary"><Icon name="plus" />{t("components.appShell.newProform")}</Link>
       </div>
+      <LocalDrafts />
       <section className="dashboard-month" aria-labelledby="dashboard-month-title" aria-busy={!monthly}>
         <div className="dashboard-month-copy">
           <h2 id="dashboard-month-title">{es ? "Valor total cotizado" : "Total quoted value"}</h2>

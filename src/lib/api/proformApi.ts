@@ -42,6 +42,10 @@ function buildCreateProformUrl(): string {
   return new URL("/api/proforms", baseUrl).toString();
 }
 
+export async function updateProform(id: string, version: string, quotation: CreateProformRequest): Promise<void> {
+  await apiClient.put("/api/Proforms/" + id, { version, quotation });
+}
+
 export async function createProform(
   request: CreateProformRequest,
   options?: CreateProformOptions,

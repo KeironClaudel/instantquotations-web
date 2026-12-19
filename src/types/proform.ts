@@ -9,6 +9,7 @@ export type ProformItemDraft = {
 };
 
 export type CreateProformRequestItem = {
+  id?: string;
   description: string;
   quantity: number;
   unitPrice: number;

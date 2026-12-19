@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { prepareDraftForReload } from "@/hooks/pages/proforms/useDraftAutosave";
 import { useAuth } from "@/app/providers/useAuth";
 import {
   getQueuedRequestCount,
@@ -88,6 +89,10 @@ export function PwaManager() {
   async function handleAppUpdate() {
     try {
       setIsUpdatingApp(true);
+      if (!await prepareDraftForReload() && !window.confirm(t("pages.drafts.reloadWarning"))) {
+        setIsUpdatingApp(false);
+        return;
+      }
       await updateServiceWorker(true);
       setNeedRefresh(false);
 

@@ -7,7 +7,7 @@ import { toApiClientError } from "@/lib/api/apiErrors";
 import { createErrorFeedback, type FeedbackState } from "@/lib/utils/feedback";
 import type { ProformListItem } from "@/types/proformHistory";
 
-const statusOptions = ["All", "Draft", "Sent", "Accepted", "Rejected", "Cancelled"] as const;
+const statusOptions = ["All", "Draft", "Sent", "Accepted", "Rejected", "Expired", "Cancelled"] as const;
 const pageSizeOptions = [10, 20, 50] as const;
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 10;
