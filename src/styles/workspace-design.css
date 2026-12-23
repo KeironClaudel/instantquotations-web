@@ -219,19 +219,66 @@ body { color: var(--ip-text); font-family: Inter, "Segoe UI", system-ui, sans-se
   --workspace-hero-accent: #14ffec;
   --workspace-hero-bar: color-mix(in srgb, var(--workspace-hero-accent) 67%, var(--workspace-hero-bg));
   display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(300px, .9fr) minmax(0, 1.1fr);
   min-height: 192px;
   border-radius: 18px;
   color: var(--workspace-hero-ink);
   background: radial-gradient(ellipse at 82% 0%, var(--workspace-hero-tint), transparent 67%), var(--workspace-hero-bg);
 }
-.dashboard-month-copy { display: grid; place-content: center start; gap: 6px; padding: 20px 27px; min-width: 0; }
+.dashboard-month-copy { container-type: inline-size; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 20px 27px; min-width: 0; }
 .dashboard-month-copy h2 { font-size: .84rem; color: var(--workspace-hero-muted); font-weight: 650; }
 .dashboard-month-value { font-size: clamp(1.65rem, 4.1vw, 3.65rem); line-height: 1.13; font-weight: 680; letter-spacing: -.058em; overflow-wrap: anywhere; }
-.dashboard-month-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 5px; font-size: 12px; color: var(--workspace-hero-muted); }
-.dashboard-month-meta > span { border: 1px solid #ffffff44; padding: 3px 8px; border-radius: 5px; }
-.dashboard-month-meta select { min-height: 44px; border: 0; background: transparent; color: var(--workspace-hero-muted); font-weight: 650; cursor: pointer; }
-.dashboard-month-meta option { color: var(--ip-text); background: var(--ip-surface); }
+.dashboard-month-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 6px; font-size: 13px; font-weight: 600; }
+.dashboard-month-meta button:enabled { cursor: pointer; }
+.dashboard-period { position: relative; }
+.dashboard-month-trigger, .dashboard-currency {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #ffffff66;
+  background: #062d3338;
+  color: var(--workspace-hero-ink);
+}
+.dashboard-month-trigger { gap: 9px; padding: 0 12px; }
+.dashboard-month-trigger .app-icon { width: 17px; height: 17px; }
+.dashboard-month-trigger .app-icon:last-child { width: 15px; transform: rotate(90deg); }
+.dashboard-month-trigger[aria-expanded="true"] .app-icon:last-child { transform: rotate(-90deg); }
+.dashboard-month-trigger span::first-letter, .period-months button::first-letter { text-transform: uppercase; }
+.period-short { display: none; }
+.dashboard-currency { padding: 3px; gap: 2px; font-size: 12px; font-weight: 700; }
+.dashboard-currency button { min-height: 36px; min-width: 48px; border-radius: 7px; }
+.dashboard-month-trigger:hover, .dashboard-month-trigger[aria-expanded="true"], .dashboard-currency button:hover { background: #ffffff20; }
+.dashboard-currency button[aria-pressed="true"] { color: #084e51; background: var(--workspace-hero-ink); }
+.dashboard-month-trigger:focus-visible, .dashboard-currency button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.dashboard-calendar {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 10;
+  width: min(276px, 100vw - 64px);
+  padding: 8px;
+  border: 1px solid var(--ip-border);
+  border-radius: 14px;
+  background: var(--ip-surface-strong);
+  color: var(--ip-text);
+  box-shadow: 0 10px 34px #08282e33;
+}
+.dashboard-calendar button { border-radius: 8px; min-height: 44px; }
+.dashboard-calendar button:hover:enabled { background: var(--ip-primary-soft); }
+.dashboard-calendar button:disabled { opacity: .38; cursor: default; }
+.period-year { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.period-year button { width: 44px; display: grid; place-items: center; }
+.period-year button:first-child .app-icon { transform: rotate(180deg); }
+.period-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 4px 0; }
+.period-months button[aria-pressed="true"]:enabled { background: var(--workspace-cta-bg); color: var(--workspace-cta-text); }
+.period-today { width: 100%; color: var(--ip-primary); }
+@container (max-width: 330px) {
+  .dashboard-month-meta { gap: 6px; }
+  .dashboard-month-trigger { gap: 6px; padding: 0 9px; }
+  .period-short { display: inline; }
+  .period-long { display: none; }
+}
 .dashboard-month-message { align-self: center; padding: 20px; font-size: 13px; }
 .dashboard-chart { display: grid; grid-template-rows: min-content 1fr; min-width: 0; padding: 18px 28px 14px 4px; gap: 9px; }
 .dashboard-chart figcaption { color: var(--workspace-hero-muted); font-size: 12px; font-weight: 650; }

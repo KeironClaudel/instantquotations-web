@@ -1,6 +1,7 @@
-type IconName = "dashboard" | "document" | "clients" | "settings" | "plus" | "arrow" | "clock" | "close" | "share" | "send" | "wallet";
+type IconName = "calendar" | "dashboard" | "document" | "clients" | "settings" | "plus" | "arrow" | "clock" | "close" | "share" | "send" | "wallet";
 
 const paths: Record<IconName, string> = {
+  calendar: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M7 3v4 M17 3v4 M3 10h18 M7 14h2 M12 14h2 M7 17h2",
   dashboard: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   document: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M9 8h6 M9 12h6 M9 16h4",
   clients: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",

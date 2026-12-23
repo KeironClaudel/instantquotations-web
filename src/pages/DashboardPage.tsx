@@ -5,6 +5,7 @@ import { getProforms } from "@/lib/api/proformHistoryApi";
 import { getClients } from "@/lib/api/clientApi";
 import { getProformStatusBadgeClassName, getProformStatusLabel } from "@/lib/utils/proformStatus";
 import { Skeleton, SkeletonRows } from "@/components/ui/Skeleton";
+import { DashboardMonthPicker } from "@/components/ui/DashboardMonthPicker";
 import { LocalDrafts } from "@/components/pwa/LocalDrafts";
 import { Icon } from "@/components/ui/Icon";
 import type { ProformListItem } from "@/types/proformHistory";
@@ -13,11 +14,10 @@ const statuses = ["Draft", "Sent", "Accepted", "Rejected", "Expired", "Cancelled
 const ranges = [[1, 7], [8, 14], [15, 21], [22, 31]] as const;
 const pageSize = 50;
 
-function getMonth() {
-  const now = new Date();
-  const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
-  return { first, last, fromDate: first.toISOString().slice(0, 10), toDate: now.toISOString().slice(0, 10) };
+function getMonth(first: Date, today: Date) {
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0));
+  const end = last < today ? last : today;
+  return { first, last, fromDate: first.toISOString().slice(0, 10), toDate: end.toISOString().slice(0, 10) };
 }
 
 async function getMonthQuotes(fromDate: string, toDate: string, signal: AbortSignal) {
@@ -48,16 +48,19 @@ function formatMoney(amount: number, currency: string, locale: string) {
 }
 
 type Overview = { recent: ProformListItem[]; total?: number; drafts?: number; clients: number };
-type MonthData = { quotes: ProformListItem[] } | { failed: true } | null;
+type MonthData = { quotes: ProformListItem[] } | { failed: true };
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const es = i18n.resolvedLanguage?.startsWith("es");
   const locale = es ? "es-CR" : "en-US";
-  const [month] = useState(getMonth);
+  const [today] = useState(() => new Date());
+  const [period, setPeriod] = useState(() => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
+  const month = getMonth(period, today);
   const [data, setData] = useState<Overview | null>(null);
   const [failed, setFailed] = useState(false);
-  const [monthly, setMonthly] = useState<MonthData>(null);
+  const [result, setResult] = useState<{ from: string; data: MonthData } | null>(null);
+  const monthly = result?.from === month.fromDate ? result.data : null;
   const [currency, setCurrency] = useState<"Colones" | "Dollars">("Colones");
 
   useEffect(() => {
@@ -70,9 +73,15 @@ export function DashboardPage() {
         if (!signal.aborted) setData({ recent: recent.items, total: recent.totalCount, drafts: drafts.totalCount, clients: clients.length });
       })
       .catch(() => { if (!signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
     getMonthQuotes(month.fromDate, month.toDate, signal)
-      .then(quotes => { if (!signal.aborted) setMonthly({ quotes }); })
-      .catch(() => { if (!signal.aborted) setMonthly({ failed: true }); });
+      .then(quotes => { if (!signal.aborted) setResult({ from: month.fromDate, data: { quotes } }); })
+      .catch(() => { if (!signal.aborted) setResult({ from: month.fromDate, data: { failed: true } }); });
     return () => controller.abort();
   }, [month.fromDate, month.toDate]);
 
@@ -111,13 +120,14 @@ export function DashboardPage() {
           <h2 id="dashboard-month-title">{es ? "Valor total cotizado" : "Total quoted value"}</h2>
           <strong className="dashboard-month-value">{quoteData ? formatMoney(monthTotal, currency, locale) : "—"}</strong>
           <div className="dashboard-month-meta">
-            <span>{monthLabel}</span>
-            <label>
-              <span className="sr-only">{es ? "Moneda del resumen" : "Overview currency"}</span>
-              <select value={currency} onChange={event => setCurrency(event.target.value === "Dollars" ? "Dollars" : "Colones")}>
-                <option value="Colones">CRC</option><option value="Dollars">USD</option>
-              </select>
-            </label>
+            <DashboardMonthPicker month={period} today={today} locale={locale} label={monthLabel} onChange={setPeriod} />
+            <div className="dashboard-currency" role="group" aria-label={es ? "Moneda del resumen" : "Overview currency"}>
+              {(["Colones", "Dollars"] as const).map(unit => (
+                <button type="button" key={unit} aria-pressed={currency === unit} onClick={() => setCurrency(unit)}>
+                  {unit === "Colones" ? "CRC" : "USD"}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         {quoteData ? (
