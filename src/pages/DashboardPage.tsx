@@ -92,12 +92,14 @@ export function DashboardPage() {
   ];
   const monthLabel = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(month.first);
   const quoteData = monthly && "quotes" in monthly ? monthly.quotes : null;
-  const currencyRows = quoteData?.filter(quote => quote.currency === currency) ?? [];
-  const monthTotal = currencyRows.reduce((sum, quote) => sum + quote.total, 0);
+  const acceptedQuotes = quoteData?.filter(quote =>
+    quote.currency === currency && quote.status?.toLowerCase() === "accepted"
+  ) ?? [];
+  const monthTotal = acceptedQuotes.reduce((sum, quote) => sum + quote.total, 0);
   const days = month.last.getUTCDate();
   const chart = ranges.map(([first, end]) => ({
     range: first + "–" + Math.min(end, days),
-    total: currencyRows.filter(quote => {
+    total: acceptedQuotes.filter(quote => {
       const day = new Date(quote.issuedAtUtc).getUTCDate();
       return day >= first && day <= end;
     }).reduce((sum, quote) => sum + quote.total, 0),
@@ -117,7 +119,7 @@ export function DashboardPage() {
       <LocalDrafts />
       <section className="dashboard-month" aria-labelledby="dashboard-month-title" aria-busy={!monthly}>
         <div className="dashboard-month-copy">
-          <h2 id="dashboard-month-title">{es ? "Valor total cotizado" : "Total quoted value"}</h2>
+          <h2 id="dashboard-month-title">{es ? "Monto total aceptado" : "Total accepted amount"}</h2>
           <strong className="dashboard-month-value">{quoteData ? formatMoney(monthTotal, currency, locale) : "—"}</strong>
           <div className="dashboard-month-meta">
             <DashboardMonthPicker month={period} today={today} locale={locale} label={monthLabel} onChange={setPeriod} />
@@ -132,7 +134,7 @@ export function DashboardPage() {
         </div>
         {quoteData ? (
           <figure className="dashboard-chart">
-            <figcaption>{es ? "Monto por fecha de emisión (UTC)" : "Amount by issue date (UTC)"}</figcaption>
+            <figcaption>{es ? "Monto aceptado por fecha de emisión (UTC)" : "Accepted amount by issue date (UTC)"}</figcaption>
             <div className="dashboard-chart-bars">
               {chart.map(entry => (
                 <div className="dashboard-chart-point" key={entry.range} title={formatMoney(entry.total, currency, locale)}>

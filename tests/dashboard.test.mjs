@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { chromium } from "playwright-core";
 import { build, preview } from "vite";
 
-test("dashboard filters by UTC month and currency without reloading the overview", async t => {
+test("dashboard sums only accepted quotes by UTC month and currency and counts all statuses", async t => {
   process.env.VITE_API_BASE_URL = "/";
   const config = { logLevel: "error", build: { outDir: "node_modules/.tmp/dashboard-test" },
     preview: { host: "127.0.0.1", port: 4319 } };
@@ -27,11 +27,20 @@ test("dashboard filters by UTC month and currency without reloading the overview
         }
         const page = Number(searchParams.get("page"));
         months.push([from, searchParams.get("toDate"), page]);
-        if (from !== "2024-02-01") return send([]);
+        const draft = { id: "draft", currency: "Dollars", total: 500, status: "Draft" };
+        if (from !== "2024-02-01") return send([{ ...draft, issuedAtUtc: "2025-01-02T12:00:00Z" }]);
         const item = { status: "Accepted", issuedAtUtc: "2024-02-29T23:59:00Z" };
-        const items = page === 1 ? [{ ...item, id: "a", currency: "Colones", total: 230 },
-          { ...item, id: "b", currency: "Dollars", total: 55 }] : [{ ...item, id: "c", currency: "Colones", total: 100 }];
-        send({ items, totalCount: 3, pageSize: 2 });
+        const excluded = ["Draft", "Sent", "Rejected", "Expired", "Cancelled"].map(status => ({
+          id: status, status, currency: "Colones", total: 100, issuedAtUtc: "2024-02-02T12:00:00Z",
+        }));
+        const rows = [
+          { ...item, id: "a", currency: "Colones", total: 230 },
+          { ...item, id: "b", currency: "Dollars", total: 55 },
+          { ...item, ...draft },
+          ...excluded,
+          { ...item, id: "c", currency: "Colones", total: 100 },
+        ];
+        send({ items: rows.slice((page - 1) * 5, page * 5), totalCount: rows.length, pageSize: 5 });
       });
     },
   }] });
@@ -58,7 +67,11 @@ test("dashboard filters by UTC month and currency without reloading the overview
   await ready();
   assert.deepEqual(months.slice(-2), [["2024-02-01", "2024-02-29", 1], ["2024-02-01", "2024-02-29", 2]]);
   assert.match(await value.innerText(), /₡\s*330/);
-  assert.match(await page.locator(".dashboard-chart-point").last().innerText(), /22–29/);
+  const points = page.locator(".dashboard-chart-point");
+  assert.match(await points.last().innerText(), /22–29/);
+  assert.match(await points.first().getAttribute("title"), /^₡\s*0$/);
+  assert.match(await points.last().getAttribute("title"), /^₡\s*330$/);
+  assert.equal(await page.locator('.dashboard-status a:has([data-status="Draft"]) strong').innerText(), "2");
   assert.equal(await page.locator(".dashboard-status > p").innerText(), "febrero de 2024");
   const accepted = page.locator('.dashboard-status a:has([data-status="Accepted"])');
   assert.equal(await accepted.locator("strong").innerText(), "3");
@@ -66,6 +79,7 @@ test("dashboard filters by UTC month and currency without reloading the overview
   const requests = months.length;
   await button("USD").click();
   assert.match(await value.innerText(), /\$\s*55/);
+  assert.match(await points.last().getAttribute("title"), /^\$\s*55$/);
   assert.equal(months.length, requests);
   await trigger.click();
   await page.keyboard.press("Escape");
@@ -73,7 +87,8 @@ test("dashboard filters by UTC month and currency without reloading the overview
   await trigger.click();
   await button("Mes actual").click();
   await ready();
-  assert.match(await value.innerText(), /\$\s*0/);
+  assert.match(await value.innerText(), /^\$\s*0$/);
+  assert.match(await points.first().getAttribute("title"), /^\$\s*0$/);
   assert.deepEqual(months.at(-1), ["2025-01-01", "2025-01-15", 1]);
   assert.equal(generalRequests, before);
 });
