@@ -214,9 +214,11 @@ export function AttachmentEditor({ quoteId, existing, images, busy, setBusy, onC
               <div>
                 <label className="flex items-center gap-2 text-sm font-semibold">
                   <input type="checkbox" className="size-4 shrink-0 accent-[var(--ip-primary)]" checked={original}
+                    aria-describedby={"plan-orientation-" + id}
                     disabled={busy || !!photos.length} onChange={event => patch({ keepOriginalResolution: event.target.checked })} />
                   {t("pages.photos.original")}
                 </label>
+                <p id={"plan-orientation-" + id} className="app-helper mt-1">{t("pages.photos.orientation")}</p>
                 <p className="app-helper mt-1">{t(original ? "pages.photos.plan" : "pages.photos.auto")}</p>
                 {!!photos.length && <p className="app-helper">{t("pages.photos.locked")}</p>}
               </div>

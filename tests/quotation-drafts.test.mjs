@@ -275,7 +275,11 @@ test("quotation recovery in the installed app shell", async (t) => {
   const sections = page.locator("[data-attachment]");
   const plans = sections.nth(1);
   await plans.locator("input[type=text]").fill("Planos");
-  await plans.getByRole("checkbox", { name: "Mantener resolución original" }).check();
+  const resolution = plans.getByRole("checkbox", { name: /Mantener resolución original.*orientación/ });
+  await resolution.waitFor();
+  await plans.getByText(/horizontal si el plano es más ancho que alto/).waitFor();
+  await resolution.check();
+  await plans.getByText(/horizontal si el plano es más ancho que alto/).waitFor();
   const planFile = { name: "plan.png", mimeType: "image/png", buffer: png };
   await plans.locator("input[multiple]").setInputFiles([planFile, planFile]);
   await plans.locator("img").nth(1).waitFor();
