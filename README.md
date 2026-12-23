@@ -105,9 +105,9 @@ La barra de preparación avanza al validar el formato y las dimensiones, decodif
 
 ## Usuarios y permisos
 
-Desde **Configuración → Usuarios y permisos**, el propietario invita a administradores o empleados, consulta usuarios e invitaciones, cambia roles y desactiva o reactiva cuentas. Los enlaces de un solo uso vencen en 48 horas. Reenviar invalida el enlace anterior. Si falla el envío comprueba el correo de la empresa y revisa la lista antes de reintentar.
+Desde **Configuración → Usuarios y permisos**, el propietario y los administradores invitan a administradores o empleados, consultan usuarios e invitaciones, cambian roles y desactivan o reactivan cuentas. No pueden modificar su propia cuenta ni la del propietario. Los enlaces de un solo uso vencen en 48 horas. Reenviar invalida el enlace anterior. Si falla el envío comprueba el correo de la empresa y revisa la lista antes de reintentar.
 
-Los administradores pueden editar el perfil y el logo de la empresa. Los empleados trabajan con clientes y cotizaciones. El propietario mantiene el control del correo de envío, los usuarios y la autorización de eliminaciones en su empresa. Los cambios de rol y acceso invalidan las sesiones. La gestión del equipo requiere conexión y queda fuera de la cola de sincronización.
+Los administradores pueden editar el perfil y el logo de la empresa. Los empleados trabajan con clientes y cotizaciones. El correo de envío sigue reservado al propietario. Las invitaciones pendientes de quien pierda el rol de administrador o sea desactivado caducan y se pueden reenviar. Los cambios de rol y acceso invalidan las sesiones. La gestión del equipo requiere conexión y queda fuera de la cola de sincronización.
 
 La página pública `/accept-invitation` toma el token del fragmento y lo retira de la barra de direcciones. La persona invitada elige su nombre y contraseña y después inicia sesión con el correo invitado. Si cierra la página antes de terminar puede volver a abrir el enlace del correo.
 
@@ -117,7 +117,7 @@ Ejecuta `npm run test:team` para probar los tres perfiles y la aceptación en na
 
 En **Menú de cuenta → Archivos huérfanos**, cualquier miembro activo puede consultar los archivos de su empresa (`/app/attachments`) y abrir una vista previa individual con **Ver imagen**. Los casos protegidos o sin empresa identificable se reservan para la revisión global.
 
-El propietario puede **Autorizar eliminación** para archivos de su empresa que lleven siete días en revisión. Debe confirmar cada archivo. Los demás miembros tienen acceso de lectura. Solo los administradores de plataforma pueden buscar archivos en todas las empresas, conservarlos o reabrirlos.
+El propietario y los administradores pueden **Autorizar eliminación** para imágenes de su empresa que lleven siete días en revisión. Deben confirmar cada archivo. Los demás miembros tienen acceso de lectura. Solo los administradores de plataforma pueden buscar archivos en todas las empresas, conservarlos o reabrirlos.
 
 Los administradores de plataforma acceden a la revisión global (`/app/admin/attachments`) y pueden seleccionar **Mi empresa** para ver las imágenes de su propia empresa. Se requiere conexión. La PWA no guarda la lista ni encola decisiones para enviarlas sin supervisión.
 

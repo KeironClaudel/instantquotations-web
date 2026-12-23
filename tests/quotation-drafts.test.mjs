@@ -22,7 +22,7 @@ test("quotation recovery in the installed app shell", async (t) => {
   };
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
   const writes = [];
-  let ownerApproved = false;
+  let companyApproved = false;
   const reviewFile = { id: "case1", fileName: "1".repeat(32) + ".png", companyName: "Test", quoteNumber: "P-45",
     firstSeen: "2026-01-02", eligibleAt: "2026-01-09", sizeBytes: 1200, attempts: 0, status: "review" };
   let fail = false;
@@ -57,10 +57,10 @@ test("quotation recovery in the installed app shell", async (t) => {
         res.setHeader("Content-Type", "application/json");
         res.setHeader("Cache-Control", "no-store");
         if (path === "/company/attachments" && req.method === "GET") {
-          const owner = user.role === "Owner";
-          const totals = { count: 1, bytes: 1200, blocked: 0, kept: 0, pending: +ownerApproved, waiting: +!ownerApproved };
-          const files = [{ ...reviewFile, canApprove: owner && !ownerApproved, status: ownerApproved ? "pending" : "review" }];
-          return res.end(JSON.stringify({ page: 1, pageSize: 25, totals, canAuthorizeDeletion: owner, files }));
+          const manager = ["Owner", "Admin"].includes(user.role);
+          const totals = { count: 1, bytes: 1200, blocked: 0, kept: 0, pending: +companyApproved, waiting: +!companyApproved };
+          const files = [{ ...reviewFile, canApprove: manager && !companyApproved, status: companyApproved ? "pending" : "review" }];
+          return res.end(JSON.stringify({ page: 1, pageSize: 25, totals, canAuthorizeDeletion: manager, files }));
         }
         if (path === "/company/attachments/case1/preview") {
           res.setHeader("Content-Type", "image/png");
@@ -78,8 +78,8 @@ test("quotation recovery in the installed app shell", async (t) => {
           for await (const chunk of req) raw += chunk;
           const multipart = req.headers["content-type"]?.startsWith("multipart/form-data");
           writes.push({ method: req.method, path, body: multipart ? raw : JSON.parse(raw || "{}") });
-          if (path === "/company/attachments/case1/approve" && user.role === "Owner") {
-            ownerApproved = true;
+          if (path === "/company/attachments/case1/approve" && ["Owner", "Admin"].includes(user.role)) {
+            companyApproved = true;
             res.statusCode = 204;
             return res.end();
           }
@@ -378,8 +378,9 @@ test("quotation recovery in the installed app shell", async (t) => {
   await page.goto("/app/admin/attachments");
   await page.waitForURL("**/app");
   const button = name => page.getByRole("button", { name, exact: true });
-  const previousWrites = writes.length;
-  for (const role of ["Member", "Owner"]) {
+  for (const role of ["Employee", "Owner", "Admin"]) {
+    const previousWrites = writes.length;
+    companyApproved = false;
     user.role = role;
     await page.goto("/app/proforms/quote1");
     await button("Menú de cuenta").click();
@@ -397,8 +398,8 @@ test("quotation recovery in the installed app shell", async (t) => {
     assert.equal(await page.locator("article").count(), 1);
     assert.equal(writes.length, previousWrites);
     const approve = button("Autorizar eliminación");
-    assert.equal(await approve.count(), role === "Owner" ? 1 : 0);
-    if (role === "Owner") {
+    assert.equal(await approve.count(), role === "Employee" ? 0 : 1);
+    if (role !== "Employee") {
       page.once("dialog", d => d.dismiss());
       await approve.click();
       assert.equal(writes.length, previousWrites);

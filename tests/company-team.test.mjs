@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { build, preview } from "vite";
 
-test("owner manages invitations and access, admin edits branding and employee cannot edit settings", async t => {
+test("owner and admin manage the team, only owner edits delivery and employee cannot edit settings", async t => {
   const configFile = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
   assert.ok(configFile.rewrites.some(route => route.source === "/accept-invitation" && route.destination === "/index.html"));
   process.env.VITE_API_BASE_URL = "/";
@@ -86,13 +86,26 @@ test("owner manages invitations and access, admin edits branding and employee ca
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 
   user.role = "Admin";
-  await page.goto("/app/settings/team");
-  await page.waitForURL("**/app/settings");
-  await page.locator("#company-settings-display-name").waitFor();
-  assert.equal(await page.getByRole("link", { name: "Usuarios y permisos" }).count(), 0);
-  assert.equal(await page.locator("#company-settings-resend-api-key").count(), 0);
-  user.role = "Employee";
+  user.userId = "admin";
+  team.members.push({ ...user, fullName: "Eva", id: user.userId, isActive: true });
   await page.goto("/app/settings");
+  await page.locator("#company-settings-display-name").waitFor();
+  assert.equal(await page.locator("#company-settings-resend-api-key").count(), 0);
+  await page.getByRole("link", { name: "Usuarios y permisos" }).click();
+  await page.getByLabel("Rol de Ana").waitFor();
+  assert.equal(await button("Desactivar").count(), 1);
+  assert.equal(await page.getByLabel("Rol de Eva").count(), 0);
+  await page.getByLabel("Correo de invitación").fill("another@example.test");
+  await page.locator("#invite-role").selectOption("Admin");
+  await button("Enviar invitación").click();
+  await button("Reenviar").waitFor();
+  assert.deepEqual(writes.at(-1).body, { email: "another@example.test", role: "Admin" });
+  page.once("dialog", d => d.accept());
+  await page.getByLabel("Rol de Ana").selectOption("Employee");
+  await page.getByText(/Rol actualizado/).waitFor();
+  assert.equal(member.role, "Employee");
+  user.role = "Employee";
+  await page.goto("/app/settings/team");
   await page.waitForURL("**/app");
   assert.equal(await page.getByRole("link", { name: "Configuración" }).count(), 0);
   anonymous = true;

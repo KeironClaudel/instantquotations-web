@@ -141,7 +141,7 @@ function ReviewList({ global }: { global: boolean }) {
         <div>
           <span className="app-page-badge">{t(global ? "admin" : "company")}</span>
           <h1 className="app-page-title">{t("title")}</h1>
-          <p className="app-page-copy">{t(global ? "intro" : canAuthorize ? "ownerIntro" : "companyIntro")}</p>
+          <p className="app-page-copy">{t(global ? "intro" : canAuthorize ? "managerIntro" : "companyIntro")}</p>
         </div>
         {global ? <div className="flex flex-wrap gap-2">
           <Link to="/app/attachments" className="app-button-secondary">{t("company")}</Link>

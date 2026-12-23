@@ -12,11 +12,11 @@ const endpoint = "/api/company/team";
 
 export function CompanyTeamPage() {
   const { user } = useAuth();
-  if (user?.role !== "Owner") return <Navigate to="/app/settings" replace />;
-  return <Team key={user.companyId + user.userId} />;
+  if (user?.role !== "Owner" && user?.role !== "Admin") return <Navigate to="/app/settings" replace />;
+  return <Team key={user.companyId + user.userId + user.role} actor={user.userId} owner={user.role === "Owner"} />;
 }
 
-function Team() {
+function Team({ actor, owner }: { actor: string; owner: boolean }) {
   const { t, i18n } = useTranslation("translation", { keyPrefix: "pages.team" });
   const { companySettings } = useAuth();
   const [directory, setDirectory] = useState<Directory>();
@@ -89,7 +89,7 @@ function Team() {
     <form onSubmit={invite} className="app-card grid min-w-0 gap-4 p-5 sm:p-6">
       <h2 className="app-section-heading">{t("invite")}</h2>
       {!companySettings.isResendEmailDeliveryConfigured &&
-        <p className="app-feedback-warning">{t("mailHint")} <Link to="/app/settings#email-delivery" className="underline">{t("configure")}</Link></p>}
+        <p className="app-feedback-warning">{owner ? <>{t("mailHint")} <Link to="/app/settings#email-delivery" className="underline">{t("configure")}</Link></> : t("askOwner")}</p>}
       <div className="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_12rem_auto]">
         <div>
           <label className="app-label" htmlFor="invite-email">{t("email")}</label>
@@ -128,7 +128,7 @@ function Team() {
               </span>
               <p className="app-section-copy">{person.email}</p>
             </div>
-            {person.role === "Owner" ? <span className="app-page-badge">{t("Owner")}</span> :
+            {person.role === "Owner" || person.id === actor ? <span className="app-page-badge">{t(person.role)}</span> :
               <div className="flex flex-wrap items-center gap-2">
                 <select className="app-select max-w-44" aria-label={t("memberRole", { name: person.fullName })}
                   value={person.role} disabled={busy} onChange={e => changeRole(person, e.target.value)}>

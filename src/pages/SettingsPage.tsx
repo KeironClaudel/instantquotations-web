@@ -8,7 +8,9 @@ import { useSettingsPage } from "@/hooks/pages/company/useSettingsPage";
 
 export function SettingsPage() {
   const { t } = useTranslation();
-  const owner = useAuth().user?.role === "Owner";
+  const { user } = useAuth();
+  const owner = user?.role === "Owner";
+  const canManageTeam = owner || user?.role === "Admin";
   const { hash } = useLocation();
   const {
     companySettings,
@@ -66,7 +68,7 @@ export function SettingsPage() {
         <p className="app-page-copy max-w-2xl">
           {t("pages.settings.description")}
         </p>
-        {owner && <Link className="app-button-secondary mt-4" to="/app/settings/team">{t("pages.team.title")}</Link>}
+        {canManageTeam && <Link className="app-button-secondary mt-4" to="/app/settings/team">{t("pages.team.title")}</Link>}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.4fr_0.9fr]">
