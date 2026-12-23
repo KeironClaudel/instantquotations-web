@@ -93,6 +93,14 @@ El contenido se cifra con AES-GCM y una clave no exportable por cuenta guardada 
 
 El autoguardado no envía solicitudes. Al guardar manualmente, la copia se elimina si la API confirma la operación o si la creación queda en la cola de envíos existente. El cifrado de borradores no se aplica a esa cola. Las ediciones requieren confirmación de la API. Si la versión del servidor cambió, la copia queda en modo de lectura hasta descartarla.
 
+## Anexos de imágenes
+
+En una cotización editable cualquier usuario de la empresa puede agregar imágenes. El creador puede modificar las páginas existentes. Para cotizaciones sin creador registrado esa gestión corresponde al propietario. La pestaña Adjuntos permite consultar las imágenes con la sesión activa. Los enlaces públicos al PDF incluyen las páginas anexas.
+
+La PWA convierte las imágenes a JPEG y conserva cada imagen nueva cifrada en IndexedDB hasta guardar o descartar. El borrador incluye los textos aunque estén incompletos. Para guardar una cotización con fotos nuevas hace falta conexión. La cola JSON no recibe imágenes. Las vistas previas de fotos ya guardadas se solicitan a la API y no se incluyen en la caché pública.
+
+La barra de preparación avanza al validar el formato y las dimensiones, decodificar, comprimir y generar la vista previa. El 100 % de esta barra indica que la imagen está lista en el dispositivo. Al guardar, la barra de subida usa los bytes enviados para calcular del 0 al 90 %. El 100 % requiere una respuesta satisfactoria de la API. La comprobación del formato en el navegador es independiente del antivirus opcional del servidor.
+
 ## Deployment
 
 Vercel despliega el contenido generado por Vite. Mantener sincronizados:

@@ -20,10 +20,13 @@ export type DraftForm = {
   serviceConditions: string;
   paymentConditions: string;
   items: ProformItemDraft[];
+  attachments?: import("@/types/quotationAttachment").AttachmentDraft[];
 };
 
 export type DraftData = { form: DraftForm; original?: ProformDetails };
+type SealedPhoto = { iv: Uint8Array<ArrayBuffer>; bytes: Blob };
 type RecordValue = {
+  photos?: Record<string, SealedPhoto>;
   revision: string;
   savedAt: number;
   iv: Uint8Array<ArrayBuffer>;
@@ -74,7 +77,7 @@ export class DraftConflict extends Error {}
 // A route change can unmount an editor and immediately open the same draft.
 const writes = new Map<string, Promise<void>>();
 
-export async function openDraft(user: AuthUser, quoteId?: string) {
+async function readDraft(user: AuthUser, quoteId: string | undefined, withImages: boolean) {
   const id = draftId(user, quoteId);
   await writes.get(id);
   const key = await keyFor(JSON.stringify([user.companyId, user.userId]));
@@ -82,6 +85,11 @@ export async function openDraft(user: AuthUser, quoteId?: string) {
   const db = await database();
   const record = await db.get("drafts", id).finally(() => db.close());
   let revision = record?.revision;
+  // Reuse the encrypted blobs when only the captions or quotation fields change.
+  const cache = new Map<string, { image: string; sealed: SealedPhoto }>();
+  function photoData(photoId: string) {
+    return encoder.encode(JSON.stringify([id, photoId]));
+  }
   let data: DraftData | undefined;
   if (record) {
     const bytes = await crypto.subtle.decrypt(
@@ -89,16 +97,47 @@ export async function openDraft(user: AuthUser, quoteId?: string) {
     );
     data = JSON.parse(new TextDecoder().decode(bytes)) as DraftData;
     if (data.original?.id !== quoteId || !Array.isArray(data.form.items)) throw new Error("Invalid local draft");
+    if (withImages) {
+      for (const item of data.form.attachments ?? []) {
+        if (item.image !== "indexeddb") continue;
+        const sealed = record.photos?.[item.key];
+        if (!sealed) throw new Error("Missing draft image");
+        const plaintext = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: sealed.iv, additionalData: photoData(item.key) }, key, await sealed.bytes.arrayBuffer(),
+        );
+        item.image = new TextDecoder().decode(plaintext);
+        cache.set(item.key, { image: item.image, sealed });
+      }
+    }
   }
 
   async function commit(next?: DraftData) {
     let value: RecordValue | undefined;
     if (next) {
+      const photos: Record<string, SealedPhoto> = {};
+      const attachments = [];
+      for (const { image, ...item } of next.form.attachments ?? []) {
+        attachments.push(image ? { ...item, image: "indexeddb" } : item);
+        if (!image) continue;
+        const cached = cache.get(item.key);
+        if (cached?.image === image) {
+          photos[item.key] = cached.sealed;
+        } else {
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const bytes = await crypto.subtle.encrypt(
+            { name: "AES-GCM", iv, additionalData: photoData(item.key) }, key, encoder.encode(image),
+          );
+          const sealed = { iv, bytes: new Blob([bytes]) };
+          cache.set(item.key, { image, sealed });
+          photos[item.key] = sealed;
+        }
+      }
+      const metadata = { ...next, form: { ...next.form, attachments } };
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const ciphertext = await crypto.subtle.encrypt(
-        { name: "AES-GCM", iv, additionalData }, key, encoder.encode(JSON.stringify(next)),
+        { name: "AES-GCM", iv, additionalData }, key, encoder.encode(JSON.stringify(metadata)),
       );
-      value = { revision: crypto.randomUUID(), savedAt: Date.now(), iv, ciphertext };
+      value = { revision: crypto.randomUUID(), savedAt: Date.now(), iv, ciphertext, photos };
     }
     const connection = await database();
     try {
@@ -111,6 +150,7 @@ export async function openDraft(user: AuthUser, quoteId?: string) {
       if (value) await tx.store.put(value, id);
       else await tx.store.delete(id);
       await tx.done;
+      for (const key of cache.keys()) if (!value?.photos?.[key]) cache.delete(key);
       revision = value?.revision;
       return value?.savedAt;
     } finally {
@@ -129,6 +169,10 @@ export async function openDraft(user: AuthUser, quoteId?: string) {
   return { data, savedAt: record?.savedAt, save };
 }
 
+export function openDraft(user: AuthUser, quoteId?: string) {
+  return readDraft(user, quoteId, true);
+}
+
 export type DraftStore = Awaited<ReturnType<typeof openDraft>>;
 
 export async function listDrafts(user: AuthUser) {
@@ -139,7 +183,7 @@ export async function listDrafts(user: AuthUser) {
   for (const id of ids) {
     const [company, owner, quoteId] = JSON.parse(id);
     if (company !== user.companyId || owner !== user.userId) continue;
-    const draft = await openDraft(user, quoteId ?? undefined).catch(() => null);
+    const draft = await readDraft(user, quoteId ?? undefined, false).catch(() => null);
     if (draft?.data && draft.savedAt) {
       const { original } = draft.data;
       summaries.push({ id: original?.id, number: original?.number, savedAt: draft.savedAt });

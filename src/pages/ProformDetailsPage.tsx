@@ -1,6 +1,8 @@
 import { useRef, useState, type KeyboardEvent } from "react";
+import { AttachmentGallery } from "@/components/proforms/QuotationAttachments";
 import { Icon } from "@/components/ui/Icon";
-import { Link, useParams } from "react-router-dom";
+import { AttachmentProgressBar } from "@/components/proforms/AttachmentProgressBar";
+import { Link, useLocation, useNavigationType, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageLoader } from "@/components/ui/PageLoader";
@@ -10,7 +12,7 @@ import { getClientIdentificationTypeLabel } from "@/lib/utils/proformCurrency";
 import { canEditProform, getProformStatusBadgeClassName, getProformStatusLabel } from "@/lib/utils/proformStatus";
 import { useProformDetailsPage } from "@/hooks/pages/proforms/useProformDetailsPage";
 
-type DetailTab = "information" | "products" | "service" | "conditions";
+type DetailTab = "information" | "products" | "service" | "conditions" | "attachments";
 
 function TextCard({ title, value }: { title: string; value: string | null | undefined }) {
   const { t } = useTranslation();
@@ -28,7 +30,10 @@ export function ProformDetailsPage() {
 function ProformDetails() {
   const { i18n, t } = useTranslation();
   const es = i18n.resolvedLanguage?.startsWith("es");
-  const [activeTab, setActiveTab] = useState<DetailTab>("information");
+  const location = useLocation();
+  const navigation = useNavigationType();
+  const attachmentsSaved = navigation === "REPLACE" && location.state?.attachmentsSaved === true;
+  const [activeTab, setActiveTab] = useState<DetailTab>(attachmentsSaved ? "attachments" : "information");
   const [pendingAction, setPendingAction] = useState<"send" | "status">("send");
   const confirmation = useRef<HTMLDialogElement>(null);
   const tabs: { id: DetailTab; label: string }[] = [
@@ -36,6 +41,7 @@ function ProformDetails() {
     { id: "products", label: es ? "Productos" : "Products" },
     { id: "service", label: es ? "Servicio" : "Service" },
     { id: "conditions", label: es ? "Condiciones" : "Conditions" },
+    { id: "attachments", label: t("pages.photos.heading") },
   ];
   function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const next = event.key === "ArrowRight" ? (index + 1) % tabs.length
@@ -109,6 +115,9 @@ function ProformDetails() {
         </div>
       </header>
       {!canEditProform(proform.status) && <p className="app-helper mb-3">{t("pages.editProform.locked")}</p>}
+      {attachmentsSaved && activeTab === "attachments" && (
+        <div className="app-card mb-4 p-4"><AttachmentProgressBar stage="saved" percent={100} /></div>
+      )}
       <div className="quote-actions">
         {canEditProform(proform.status) && (
           <Link className="app-button-secondary" to={"/app/proforms/" + proform.id + "/edit"}>
@@ -274,6 +283,9 @@ function ProformDetails() {
       </div>
       <div id="quote-panel-service" role="tabpanel" aria-labelledby="quote-tab-service" hidden={activeTab !== "service"} tabIndex={0}>
         <div className="quote-text-grid"><TextCard title={t("pages.newProform.serviceDescription")} value={proform.serviceDescription} /><TextCard title={t("pages.newProform.scopeOfWork")} value={proform.scopeOfWork} /></div>
+      </div>
+      <div id="quote-panel-attachments" role="tabpanel" aria-labelledby="quote-tab-attachments" hidden={activeTab !== "attachments"} tabIndex={0}>
+        {activeTab === "attachments" && <AttachmentGallery quoteId={proform.id} images={proform.attachments ?? []} />}
       </div>
       <div id="quote-panel-conditions" role="tabpanel" aria-labelledby="quote-tab-conditions" hidden={activeTab !== "conditions"} tabIndex={0}>
         <div className="quote-text-grid"><TextCard title={t("pages.newProform.serviceConditions")} value={proform.serviceConditions} /><TextCard title={t("pages.newProform.paymentConditions")} value={proform.paymentConditions} /></div>

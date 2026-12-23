@@ -26,6 +26,9 @@ export type ProformDetailsItem = {
 };
 
 export type ProformDetails = {
+  attachments?: import("@/types/quotationAttachment").QuotationAttachment[];
+  canAddAttachments?: boolean;
+  canManageAttachments?: boolean;
   version: string;
   id: string;
   number: string;

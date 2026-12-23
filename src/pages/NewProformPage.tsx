@@ -1,3 +1,5 @@
+import { AttachmentProgressBar } from "@/components/proforms/AttachmentProgressBar";
+import { AttachmentEditor, AttachmentGallery } from "@/components/proforms/QuotationAttachments";
 import { ShareLinkField } from "@/components/ui/ShareLinkField";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -28,6 +30,11 @@ export function NewProformPage({ initial, store, offline }: EditorProps) {
   const { i18n, t } = useTranslation();
   const {
     addItem,
+    attachments,
+    attachmentProgress,
+    imageBusy,
+    setImageBusy,
+    updateAttachments,
     draft,
     discardDraft,
     applyClientSnapshot,
@@ -131,7 +138,7 @@ export function NewProformPage({ initial, store, offline }: EditorProps) {
           {offline && <p>{t("pages.drafts.offline")}</p>}
         </div>
         {store && draft.status !== "clean" && draft.status !== "conflict" && (
-          <button type="button" className="app-button-ghost" disabled={isSubmitting}
+          <button type="button" className="app-button-ghost" disabled={isSubmitting || imageBusy}
             onClick={() => void discardDraft()}>
             {t("pages.drafts.discard")}
           </button>
@@ -493,6 +500,17 @@ export function NewProformPage({ initial, store, offline }: EditorProps) {
                 </div>
               </div>
             </section>
+            {!initial || initial.canAddAttachments ? (
+              <AttachmentEditor quoteId={initial?.id} images={attachments} onChange={updateAttachments}
+                existing={initial && !initial.canManageAttachments ? initial.attachments : undefined}
+                busy={imageBusy} setBusy={setImageBusy} />
+            ) : (
+              <section className="app-card space-y-3 p-5">
+                <h2 className="app-section-heading">{t("pages.photos.heading")}</h2>
+                <p className="app-section-copy">{t("pages.photos.readonly")}</p>
+                <AttachmentGallery quoteId={initial.id} images={initial.attachments ?? []} />
+              </section>
+            )}
 
           </div>
           <div className="quotation-editor-summary">
@@ -543,9 +561,12 @@ export function NewProformPage({ initial, store, offline }: EditorProps) {
             ) : null}
 
             <div className="grid gap-3">
+              {attachmentProgress && attachmentProgress.stage !== "saved" && (
+                <AttachmentProgressBar {...attachmentProgress} />
+              )}
               <button
                 type="submit"
-                disabled={isSubmitting || locked || !canPerformQuotationActions}
+                disabled={isSubmitting || imageBusy || locked || !canPerformQuotationActions}
                 className="app-button-primary w-full"
               >
                 {initial
@@ -582,6 +603,9 @@ export function NewProformPage({ initial, store, offline }: EditorProps) {
 
           {createdProform ? (
             <section className="app-card p-5 sm:p-6">
+              {attachmentProgress?.stage === "saved" && (
+                <div className="mb-4"><AttachmentProgressBar {...attachmentProgress} /></div>
+              )}
               <div className="mb-5 rounded-[1.8rem] border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/25 dark:bg-emerald-950/30">
                 <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                   <div>

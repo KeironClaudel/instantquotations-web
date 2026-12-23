@@ -55,7 +55,7 @@ function createAutosave(store: DraftStore | null, original: ProformDetails | und
   function flush() {
     if (!pending) return writing;
     lastWrite = Date.now();
-    const unchanged = JSON.stringify(latest) === JSON.stringify(base);
+    const unchanged = !latest.attachments?.some((item) => item.image) && JSON.stringify(latest) === JSON.stringify(base);
     return persist(unchanged ? undefined : latest);
   }
 

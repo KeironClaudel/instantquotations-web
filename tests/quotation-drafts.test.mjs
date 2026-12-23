@@ -20,9 +20,26 @@ test("quotation recovery in the installed app shell", async (t) => {
     currency: "Dollars", issuedAtUtc: "2026-01-01T00:00:00Z", taxPercentage: 13, subtotal: 10, taxAmount: 1.3, total: 11.3,
     items: [{ id: "line1", description: "Example", quantity: 1, unitPrice: 10, sortOrder: 1, total: 10 }],
   };
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
   const writes = [];
   let fail = false;
   let disconnected = false;
+  let holdUpload;
+  const progress = (stage) => page.locator('[role=progressbar][data-stage="' + stage + '"]');
+  async function saveWithImages() {
+    let release;
+    holdUpload = new Promise(resolve => { release = resolve; });
+    try {
+      await submit().click();
+      await progress("attaching").waitFor();
+      assert.equal(await progress("attaching").getAttribute("aria-valuenow"), "90");
+      assert.equal(await submit().isDisabled(), true);
+      assert.equal(await progress("saved").count(), 0);
+    } finally {
+      release();
+      holdUpload = undefined;
+    }
+  }
   async function setOffline(offline) {
     // Playwright can leave service worker requests online. Disconnect the mock API too.
     disconnected = offline;
@@ -39,9 +56,15 @@ test("quotation recovery in the installed app shell", async (t) => {
         if (req.method !== "GET") {
           let raw = "";
           for await (const chunk of req) raw += chunk;
-          writes.push({ method: req.method, body: JSON.parse(raw || "{}") });
+          const multipart = req.headers["content-type"]?.startsWith("multipart/form-data");
+          writes.push({ method: req.method, path, body: multipart ? raw : JSON.parse(raw || "{}") });
+          if (multipart) await holdUpload;
           if (fail) res.statusCode = 409;
           return res.end(JSON.stringify({ ...quote, proformId: quote.id }));
+        }
+        if (path === "/proforms/quote1/attachments/photo1") {
+          res.setHeader("Content-Type", "image/png");
+          return res.end(png);
         }
         const data = { "/auth/me": user, "/company-settings": settings, "/clients": [], "/proforms/quote1": quote };
         res.end(JSON.stringify(data[path] ?? []));
@@ -70,7 +93,7 @@ test("quotation recovery in the installed app shell", async (t) => {
   await state("saved");
   assert.equal(writes.length, 0);
   await setOffline(false);
-  const snapshot = await page.evaluate(async () => {
+  const inspectDraft = () => page.evaluate(async () => {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open("instantquotations-drafts");
       request.onerror = () => reject(request.error);
@@ -81,6 +104,9 @@ test("quotation recovery in the installed app shell", async (t) => {
         const records = tx.objectStore("drafts").getAll();
         tx.oncomplete = () => {
           resolve({
+            photos: records.result.flatMap(record => Object.values(record.photos ?? {}).map(photo => ({
+              iv: Array.from(photo.iv), size: photo.bytes.size,
+            }))),
             extractable: keys.result[0].extractable,
             algorithm: keys.result[0].algorithm.name,
             encrypted: records.result[0].ciphertext instanceof ArrayBuffer,
@@ -91,7 +117,7 @@ test("quotation recovery in the installed app shell", async (t) => {
       };
     });
   });
-  assert.deepEqual(snapshot, { extractable: false, algorithm: "AES-GCM", encrypted: true, hasPlaintext: false });
+  assert.deepEqual(await inspectDraft(), { photos: [], extractable: false, algorithm: "AES-GCM", encrypted: true, hasPlaintext: false });
   await page.close();
   page = await context.newPage();
   client = page.locator("#new-quote-client-name");
@@ -202,4 +228,88 @@ test("quotation recovery in the installed app shell", async (t) => {
   await page.reload();
   assert.equal(await client.inputValue(), "Keep this");
   assert.equal(await page.locator('[id^="line-description-"]').count(), 2);
+  await page.getByRole("button", { name: "Quitar", exact: true }).last().click();
+  await setOffline(true);
+  await page.getByRole("button", { name: "Agregar adjunto" }).click();
+  const file = page.locator('[data-attachment] input[type=file]').first();
+  await file.setInputFiles({ name: "fake.png", mimeType: "image/png", buffer: Buffer.from("<html>") });
+  await page.getByText(/Imagen no válida/).waitFor();
+  assert.equal(await progress("ready").count(), 0);
+  // Pause the real browser operations to inspect each step even for a tiny PNG.
+  await page.evaluate(() => {
+    const decode = window.createImageBitmap;
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    window.createImageBitmap = (...args) => new Promise(resolve => {
+      window.resumeDecode = () => resolve(decode.apply(window, args));
+    });
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      window.resumeEncode = () => encode.apply(this, args);
+    };
+  });
+  await file.setInputFiles({ name: "sample.png", mimeType: "image/png", buffer: png });
+  await progress("analyzing").waitFor();
+  await page.waitForFunction(() => !!window.resumeDecode);
+  await page.evaluate(() => window.resumeDecode());
+  await progress("compressing").waitFor();
+  await page.waitForFunction(() => !!window.resumeEncode);
+  await page.evaluate(() => window.resumeEncode());
+  await progress("ready").waitFor();
+  assert.equal(await progress("ready").getAttribute("aria-valuenow"), "100");
+  await page.locator("[data-attachment] img").waitFor();
+  await page.locator("[data-attachment] input[type=text]").fill("Instalación");
+  await state("saved");
+  const beforeCaption = await inspectDraft();
+  assert.equal(beforeCaption.photos.length, 1);
+  assert.ok(beforeCaption.photos[0].size > 0);
+  await page.locator("[data-attachment] textarea").fill("Vista exterior");
+  await state("saved");
+  assert.deepEqual((await inspectDraft()).photos, beforeCaption.photos);
+  await setOffline(false);
+  await page.reload();
+  await state("restored");
+  await page.locator("[data-attachment] img").waitFor();
+  await progress("ready").waitFor();
+  fail = true;
+  await saveWithImages();
+  await submit().waitFor();
+  await page.locator("form button[type=submit]:enabled").first().waitFor();
+  assert.equal(await progress("saved").count(), 0);
+  assert.equal(await progress("attaching").count(), 0);
+  await progress("ready").waitFor();
+  fail = false;
+  await saveWithImages();
+  await state("clean");
+  await progress("saved").waitFor();
+  assert.equal(await progress("saved").getAttribute("aria-valuenow"), "100");
+  assert.equal(writes.at(-1).path, "/proforms/with-attachments");
+  assert.match(writes.at(-1).body, /Vista exterior/);
+  assert.ok(writes.at(-1).body.includes("image/jpeg"));
+
+  quote.attachments = [{ id: "photo1", title: "Foto privada", description: "Empresa", sizeBytes: png.length }];
+  quote.canManageAttachments = false;
+  quote.canAddAttachments = true;
+  user.userId = "two";
+  await page.goto("/app/proforms/quote1");
+  await page.getByRole("tab", { name: /Adjuntos/ }).click();
+  await page.locator("#quote-panel-attachments img").waitFor();
+  await page.goto(edit);
+  await page.getByText("Foto privada").waitFor();
+  assert.equal(await page.locator("[data-attachment] input[type=file]").count(), 0);
+  await page.getByRole("button", { name: "Agregar adjunto" }).click();
+  await page.locator("[data-attachment] input[type=text]").fill("Foto de otro usuario");
+  await page.locator("[data-attachment] input[type=file]").setInputFiles({ name: "test.png", mimeType: "image/png", buffer: png });
+  await page.locator("[data-attachment] img").waitFor();
+  await saveWithImages();
+  await page.waitForURL("**/proforms/quote1");
+  await progress("saved").waitFor();
+  assert.match(writes.at(-1).body, /photo1/);
+  assert.match(writes.at(-1).body, /Foto de otro usuario/);
+  quote.canManageAttachments = true;
+  await page.goto(edit);
+  await page.reload();
+  await page.locator("[data-attachment] input[type=text]").fill("Título nuevo");
+  await submit().click();
+  await page.waitForURL("**/proforms/quote1");
+  assert.equal(writes.at(-1).path, "/proforms/quote1/with-attachments");
+  assert.match(writes.at(-1).body, /photo1/);
 });

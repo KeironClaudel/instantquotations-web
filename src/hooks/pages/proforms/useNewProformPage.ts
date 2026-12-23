@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/app/providers/useAuth";
 import { getClients } from "@/lib/api/clientApi";
-import axios from "axios";
+import axios, { type AxiosProgressEvent } from "axios";
 import { useNavigate } from "react-router-dom";
 import { useDraftAutosave } from "@/hooks/pages/proforms/useDraftAutosave";
+import type { AttachmentDraft, AttachmentProgress } from "@/types/quotationAttachment";
 import type { DraftStore, DraftForm } from "@/lib/offline/quotationDrafts";
 import type { ProformDetails } from "@/types/proformHistory";
 import { createProform, updateProform } from "@/lib/api/proformApi";
@@ -49,6 +50,7 @@ function normalizeClientText(value: string): string {
 
 function initialForm(initial?: ProformDetails): DraftForm {
   return {
+    attachments: initial?.attachments?.map((a) => ({ ...a, key: a.id, description: a.description ?? "" })) ?? [],
     selectedClientId: initial?.clientId ?? null,
     clientName: initial?.clientName ?? "",
     clientEmail: initial?.clientEmail ?? "",
@@ -90,6 +92,12 @@ export function useNewProformPage(store: DraftStore | null, initial?: ProformDet
     setForm((current) => ({ ...current, items: transform(current.items) }));
   }
 
+  const [attachmentProgress, setAttachmentProgress] = useState<AttachmentProgress>();
+  const [imageBusy, setImageBusy] = useState(false);
+  const attachments = form.attachments ?? base.attachments ?? [];
+  function updateAttachments(update: (items: AttachmentDraft[]) => AttachmentDraft[]) {
+    setForm((current) => ({ ...current, attachments: update(current.attachments ?? base.attachments ?? []) }));
+  }
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [createdProform, setCreatedProform] = useState<CreatedProformSummary | null>(null);
@@ -213,6 +221,7 @@ export function useNewProformPage(store: DraftStore | null, initial?: ProformDet
   }
 
   function resetCreatedProform() {
+    setAttachmentProgress(undefined);
     setCreatedProform(null);
     setShareUrlValue(null);
     clearFeedback();
@@ -409,6 +418,14 @@ export function useNewProformPage(store: DraftStore | null, initial?: ProformDet
       return;
     }
 
+    if (imageBusy) return;
+    setAttachmentProgress(undefined);
+    const changedImages = !initial ? attachments.length > 0 : initial.canAddAttachments &&
+      (attachments.some((item) => item.image) || JSON.stringify(attachments) !== JSON.stringify(base.attachments));
+    if (changedImages && attachments.some((a) => !a.title.trim() || (!a.image && !a.id))) {
+      setFeedback(createErrorFeedback(t("pages.photos.incomplete")));
+      return;
+    }
     const existingIds = new Set(initial?.items.map((item) => item.id));
     const normalizedItems = items
       .map((item) => ({
@@ -479,10 +496,21 @@ export function useNewProformPage(store: DraftStore | null, initial?: ProformDet
         serviceDescription: serviceDescription.trim() || null,
       };
 
+      const uploading = changedImages && attachments.some(item => item.image);
+      if (changedImages) setAttachmentProgress({ stage: uploading ? "uploading" : "saving", percent: 0 });
+      // Upload events measure the request body only. Reserve the last 10% for the API commit.
+      const onUploadProgress = ({ loaded, total }: AxiosProgressEvent) => {
+        if (!total) return;
+        const percent = Math.min(90, Math.floor(90 * loaded / total));
+        setAttachmentProgress(current => {
+          if (!current || current.percent >= percent) return current;
+          return { stage: uploading ? (percent === 90 ? "attaching" : "uploading") : "saving", percent };
+        });
+      };
       if (initial) {
-        await updateProform(initial.id, initial.version, quotation);
+        await updateProform(initial.id, initial.version, quotation, changedImages ? attachments : undefined, onUploadProgress);
         await draft.clear();
-        await navigate("/app/proforms/" + initial.id, { replace: true });
+        await navigate("/app/proforms/" + initial.id, { replace: true, state: { attachmentsSaved: !!changedImages } });
         return;
       }
 
@@ -490,6 +518,8 @@ export function useNewProformPage(store: DraftStore | null, initial?: ProformDet
         quotation,
         user
           ? {
+              attachments,
+              onUploadProgress,
               queueContext: {
                 companyId: user.companyId,
                 userId: user.userId,
@@ -511,6 +541,7 @@ export function useNewProformPage(store: DraftStore | null, initial?: ProformDet
         return;
       }
 
+      if (changedImages) setAttachmentProgress({ stage: "saved", percent: 100 });
       const response = result.response;
 
       setFeedback(
@@ -534,10 +565,11 @@ export function useNewProformPage(store: DraftStore | null, initial?: ProformDet
       setEmailSubject(null);
       setEmailMessage("");
     } catch (error) {
+      setAttachmentProgress(undefined);
       const conflict = axios.isAxiosError(error) && error.response?.status === 409;
-      const message = initial
-        ? t(conflict ? "pages.editProform.conflict" : "pages.editProform.failed")
-        : t("pages.newProform.feedback.createFailed");
+      const message = conflict ? t("pages.editProform.conflict")
+        : changedImages ? t("pages.photos.failed")
+        : initial ? t("pages.editProform.failed") : t("pages.newProform.feedback.createFailed");
       setFeedback(createErrorFeedback(message));
     } finally {
       setIsSubmitting(false);
@@ -546,6 +578,11 @@ export function useNewProformPage(store: DraftStore | null, initial?: ProformDet
 
   return {
     addItem,
+    attachments,
+    attachmentProgress,
+    imageBusy,
+    setImageBusy,
+    updateAttachments,
     draft,
     discardDraft,
     applyClientSnapshot,
