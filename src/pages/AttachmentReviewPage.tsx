@@ -28,6 +28,7 @@ type ReviewPage = {
   files: ReviewFile[];
   page: number;
   pageSize: number;
+  canAuthorizeDeletion: boolean;
 };
 
 const companyEndpoint = "/api/company/attachments";
@@ -81,6 +82,7 @@ function ReviewList({ global }: { global: boolean }) {
   };
 
   const [data, setData] = useState<ReviewPage>();
+  const canAuthorize = global || data?.canAuthorizeDeletion === true;
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -95,7 +97,9 @@ function ReviewList({ global }: { global: boolean }) {
   }, [endpoint]);
 
   async function refresh(page: number, operation?: { file: ReviewFile; action: Action } | "scan") {
-    if (busy || (operation && !global)) return;
+    if (busy) return;
+    if (!global && operation && (operation === "scan" || operation.action !== "approve" ||
+      !canAuthorize || !operation.file.canApprove)) return;
     setPreview(undefined);
     setBusy(true);
     setError("");
@@ -106,9 +110,13 @@ function ReviewList({ global }: { global: boolean }) {
         setMessage("scanned");
       } else if (operation) {
         const { file, action } = operation;
-        await apiClient.post(endpoint + "/" + file.id + "/decision", {
-          action, confirmId: action === "approve" ? file.id : undefined,
-        });
+        if (global) {
+          await apiClient.post(endpoint + "/" + file.id + "/decision", {
+            action, confirmId: action === "approve" ? file.id : undefined,
+          });
+        } else {
+          await apiClient.post(companyEndpoint + "/" + file.id + "/approve", { confirmId: file.id });
+        }
         setMessage(action + "Done");
       }
       const response = await apiClient.get<ReviewPage>(endpoint, { params: { page } });
@@ -133,7 +141,7 @@ function ReviewList({ global }: { global: boolean }) {
         <div>
           <span className="app-page-badge">{t(global ? "admin" : "company")}</span>
           <h1 className="app-page-title">{t("title")}</h1>
-          <p className="app-page-copy">{t(global ? "intro" : "companyIntro")}</p>
+          <p className="app-page-copy">{t(global ? "intro" : canAuthorize ? "ownerIntro" : "companyIntro")}</p>
         </div>
         {global ? <div className="flex flex-wrap gap-2">
           <Link to="/app/attachments" className="app-button-secondary">{t("company")}</Link>
@@ -177,11 +185,13 @@ function ReviewList({ global }: { global: boolean }) {
               </button>
               {preview === file.id && <Preview file={file} />}
             </>}
-            {global && file.status === "review" && !file.canApprove && <p className="app-section-copy">{t("until", { date: date(file.eligibleAt) })}</p>}
-            {global && (file.status === "review" || file.status === "kept") && <div className="flex flex-wrap gap-3">
-              {file.status === "kept"
-                ? <button className="app-button-secondary" disabled={busy} onClick={() => decide(file, "reopen")}>{t("reopen")}</button>
-                : <button className="app-button-secondary" disabled={busy} onClick={() => decide(file, "keep")}>{t("keep")}</button>}
+            {canAuthorize && file.status === "review" && !file.canApprove && <p className="app-section-copy">{t("until", { date: date(file.eligibleAt) })}</p>}
+            {(global || (canAuthorize && file.canApprove)) && (file.status === "review" || file.status === "kept") &&
+              <div className="flex flex-wrap gap-3">
+              {global && file.status === "kept" &&
+                <button className="app-button-secondary" disabled={busy} onClick={() => decide(file, "reopen")}>{t("reopen")}</button>}
+              {global && file.status === "review" &&
+                <button className="app-button-secondary" disabled={busy} onClick={() => decide(file, "keep")}>{t("keep")}</button>}
               {file.status === "review" && file.canApprove &&
                 <button className="app-button-danger" disabled={busy} onClick={() => decide(file, "approve")}>{t("approve")}</button>}
             </div>}

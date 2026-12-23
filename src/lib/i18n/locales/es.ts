@@ -146,7 +146,8 @@ export const es = {
     review: {
       title: "Archivos huérfanos",
       company: "Mi empresa",
-      companyIntro: "Aquí puedes ver los archivos de tu empresa detectados en la revisión diaria. Solo los administradores de plataforma pueden decidir qué conservar o eliminar.",
+      companyIntro: "Aquí puedes ver los archivos de tu empresa detectados en la revisión diaria. El propietario de tu empresa o un administrador de plataforma puede autorizar la eliminación.",
+      ownerIntro: "Puedes autorizar la eliminación de archivos de tu empresa después de siete días desde su detección. Revisa la imagen antes de confirmar.",
       show: "Ver imagen",
       hide: "Ocultar imagen",
       loadingImage: "Cargando imagen…",
@@ -171,7 +172,7 @@ export const es = {
       found: "Detectado",
       unknown: "Empresa desconocida",
       protected: "El archivo tiene referencias o no se pudo verificar con seguridad. El borrado está bloqueado.",
-      authorized: "Eliminación autorizada por administración.",
+      authorized: "Eliminación autorizada.",
       removed: "Retirado de una cotización.",
       retry: "Reintentos diarios a partir de {{date}}. Se han realizado {{count}} intentos. Último intento ({{last}}).",
       until: "Podrás autorizar la eliminación a partir de {{date}}.",

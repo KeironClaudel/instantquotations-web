@@ -145,7 +145,8 @@ export const en = {
     review: {
       title: "Orphaned files",
       company: "My company",
-      companyIntro: "View files from your company found during the daily scan. Only platform administrators can decide which files to keep or delete.",
+      companyIntro: "View files from your company found during the daily scan. Your company owner or a platform administrator can approve deletion.",
+      ownerIntro: "You can approve deletion of your company’s files seven days after detection. Preview the image before confirming.",
       show: "View image",
       hide: "Hide image",
       loadingImage: "Loading image…",
@@ -170,7 +171,7 @@ export const en = {
       found: "Detected",
       unknown: "Unknown company",
       protected: "This file has references or could not be verified safely. Deletion is blocked.",
-      authorized: "Deletion approved by an administrator.",
+      authorized: "Deletion approved.",
       removed: "Removed from a quotation.",
       retry: "Daily retries from {{date}}. Attempts so far {{count}}. Last attempt {{last}}.",
       until: "You can approve deletion from {{date}}.",

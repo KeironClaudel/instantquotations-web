@@ -22,6 +22,7 @@ test("quotation recovery in the installed app shell", async (t) => {
   };
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
   const writes = [];
+  let ownerApproved = false;
   const reviewFile = { id: "case1", fileName: "1".repeat(32) + ".png", companyName: "Test", quoteNumber: "P-45",
     firstSeen: "2026-01-02", eligibleAt: "2026-01-09", sizeBytes: 1200, attempts: 0, status: "review" };
   let fail = false;
@@ -56,8 +57,10 @@ test("quotation recovery in the installed app shell", async (t) => {
         res.setHeader("Content-Type", "application/json");
         res.setHeader("Cache-Control", "no-store");
         if (path === "/company/attachments" && req.method === "GET") {
-          const totals = { count: 1, bytes: 1200, blocked: 0, kept: 0, pending: 0, waiting: 1 };
-          return res.end(JSON.stringify({ page: 1, pageSize: 25, totals, files: [{ ...reviewFile, canApprove: false }] }));
+          const owner = user.role === "Owner";
+          const totals = { count: 1, bytes: 1200, blocked: 0, kept: 0, pending: +ownerApproved, waiting: +!ownerApproved };
+          const files = [{ ...reviewFile, canApprove: owner && !ownerApproved, status: ownerApproved ? "pending" : "review" }];
+          return res.end(JSON.stringify({ page: 1, pageSize: 25, totals, canAuthorizeDeletion: owner, files }));
         }
         if (path === "/company/attachments/case1/preview") {
           res.setHeader("Content-Type", "image/png");
@@ -75,6 +78,11 @@ test("quotation recovery in the installed app shell", async (t) => {
           for await (const chunk of req) raw += chunk;
           const multipart = req.headers["content-type"]?.startsWith("multipart/form-data");
           writes.push({ method: req.method, path, body: multipart ? raw : JSON.parse(raw || "{}") });
+          if (path === "/company/attachments/case1/approve" && user.role === "Owner") {
+            ownerApproved = true;
+            res.statusCode = 204;
+            return res.end();
+          }
           if (path.startsWith("/admin/attachments/")) {
             const { action } = writes.at(-1).body;
             if (action) reviewFile.status = { keep: "kept", reopen: "review", approve: "pending" }[action];
@@ -383,11 +391,24 @@ test("quotation recovery in the installed app shell", async (t) => {
     await preview.evaluate(image => image.decode());
     await button("Ocultar imagen").click();
     assert.equal(await preview.count(), 0);
-    for (const action of ["Buscar archivos", "Conservar", "Reabrir", "Autorizar eliminación"])
+    for (const action of ["Buscar archivos", "Conservar", "Reabrir"])
       assert.equal(await button(action).count(), 0);
     assert.equal(await page.getByText(/Podrás autorizar/).count(), 0);
     assert.equal(await page.locator("article").count(), 1);
     assert.equal(writes.length, previousWrites);
+    const approve = button("Autorizar eliminación");
+    assert.equal(await approve.count(), role === "Owner" ? 1 : 0);
+    if (role === "Owner") {
+      page.once("dialog", d => d.dismiss());
+      await approve.click();
+      assert.equal(writes.length, previousWrites);
+      page.once("dialog", d => d.accept());
+      await approve.click();
+      await page.getByText(/Eliminación autorizada. La tarea/).waitFor();
+      assert.deepEqual(writes.at(-1), { method: "POST", path: "/company/attachments/case1/approve",
+        body: { confirmId: "case1" } });
+      assert.equal(await approve.count(), 0);
+    }
   }
   user.isPlatformAdmin = true;
   await page.goto("/app/proforms/quote1");

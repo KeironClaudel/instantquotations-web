@@ -107,6 +107,8 @@ La barra de preparación avanza al validar el formato y las dimensiones, decodif
 
 En **Menú de cuenta → Archivos huérfanos**, cualquier miembro activo puede consultar los archivos de su empresa (`/app/attachments`) y abrir una vista previa individual con **Ver imagen**. Los casos protegidos o sin empresa identificable se reservan para la revisión global.
 
+El propietario puede **Autorizar eliminación** para archivos de su empresa que lleven siete días en revisión. Debe confirmar cada archivo. Los demás miembros tienen acceso de lectura. Solo los administradores de plataforma pueden buscar archivos en todas las empresas, conservarlos o reabrirlos.
+
 Los administradores de plataforma acceden a la revisión global (`/app/admin/attachments`) y pueden seleccionar **Mi empresa** para ver las imágenes de su propia empresa. Se requiere conexión. La PWA no guarda la lista ni encola decisiones para enviarlas sin supervisión.
 
 **Buscar archivos** actualiza la lista sin borrar nada. Un objeto sin solicitud de borrado puede conservarse y reabrirse. Tras siete días desde su detección puede autorizarse la eliminación definitiva con confirmación individual. Los objetos protegidos quedan bloqueados. Los objetos en cola se verifican de nuevo al ejecutar la tarea diaria de Supabase.
