@@ -115,6 +115,76 @@ test("quotation recovery in the installed app shell", async (t) => {
   const create = "/app/proforms/new";
   const edit = "/app/proforms/quote1/edit";
 
+  // A new quote needs actual input. Empty rows, generated keys and defaults do not count.
+  const localCount = () => page.evaluate(() => new Promise((resolve, reject) => {
+    const req = indexedDB.open("instantquotations-drafts");
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const count = db.transaction("drafts").objectStore("drafts").count();
+      count.onsuccess = () => { db.close(); resolve(count.result); };
+      count.onerror = () => reject(count.error);
+    };
+  }));
+  await page.addLocatorHandler(page.locator(".pwa-notices").getByRole("button", { name: "Cerrar" }),
+    async notice => notice.click());
+  await page.goto("/app");
+  await page.locator(".dashboard-heading a").click();
+  await state("clean");
+  await page.getByRole("link", { name: "Resumen", exact: true }).first().click();
+  await page.locator(".dashboard-heading").waitFor();
+  assert.equal(await localCount(), 0);
+  await page.locator(".dashboard-heading a").click();
+  await client.fill("    ");
+  await page.getByRole("button", { name: /agregar .*tem/i }).click();
+  await page.getByRole("button", { name: "Agregar sección" }).click();
+  await page.locator("[data-attachment]").waitFor();
+  await state("clean");
+  assert.equal(await localCount(), 0);
+  await page.locator("#new-quote-internal-notes").fill("Nota suelta");
+  await state("saved");
+  await page.reload();
+  await state("restored");
+  assert.equal(await page.locator("#new-quote-internal-notes").inputValue(), "Nota suelta");
+  await page.locator("#new-quote-internal-notes").clear();
+  await state("clean");
+  assert.equal(await localCount(), 0);
+  await page.locator("[data-attachment] input[type=text]").fill("Planos");
+  await state("saved");
+  await page.locator("[data-attachment] input[type=text]").clear();
+  await state("clean");
+  await page.locator('[data-attachment] input[type=file]').first().setInputFiles({
+    name: "only.png", mimeType: "image/png", buffer: png,
+  });
+  await progress("ready").waitFor();
+  await state("saved");
+  await page.goto(edit);
+  await client.fill("Changed on device");
+  await state("saved");
+  await page.goto("/app");
+  const localDrafts = page.locator("section").filter({ hasText: "Borradores en este dispositivo" });
+  const newCopy = localDrafts.getByRole("link", { name: /Retomar nueva/ });
+  const editCopy = localDrafts.getByRole("link", { name: /Retomar P-45/ });
+  await newCopy.waitFor();
+  await editCopy.waitFor();
+  const discardNew = localDrafts.getByRole("button", { name: "Descartar nueva cotización" });
+  assert.equal(await discardNew.innerText(), "Descartar");
+  const bounds = await discardNew.boundingBox();
+  assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= page.viewportSize().width);
+  page.once("dialog", dialog => dialog.dismiss());
+  await discardNew.click();
+  assert.equal(await localCount(), 2);
+  page.once("dialog", dialog => dialog.accept());
+  await discardNew.click();
+  await newCopy.waitFor({ state: "hidden" });
+  assert.equal(await localCount(), 1);
+  assert.equal(await editCopy.count(), 1);
+  page.once("dialog", dialog => dialog.accept());
+  await localDrafts.getByRole("button", { name: "Descartar P-45" }).click();
+  await localDrafts.waitFor({ state: "hidden" });
+  assert.equal(await localCount(), 0);
+  assert.equal(writes.length, 0);
+
   await page.goto(create);
   await client.waitFor();
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));

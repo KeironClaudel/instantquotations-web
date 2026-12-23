@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { ProformDetails } from "@/types/proformHistory";
-import { DraftConflict, type DraftStore, type DraftForm } from "@/lib/offline/quotationDrafts";
+import { DraftConflict, hasNewDraftContent, type DraftStore, type DraftForm } from "@/lib/offline/quotationDrafts";
 
 type State = {
   status: "clean" | "saving" | "saved" | "restored" | "stale" | "conflict" | "error";
@@ -55,13 +55,16 @@ function createAutosave(store: DraftStore | null, original: ProformDetails | und
   function flush() {
     if (!pending) return writing;
     lastWrite = Date.now();
-    const unchanged = !latest.attachments?.some((item) => item.image) && JSON.stringify(latest) === JSON.stringify(base);
+    const unchanged = original
+      ? !latest.attachments?.some(item => item.image) && JSON.stringify(latest) === JSON.stringify(base)
+      : !hasNewDraftContent(latest);
     return persist(unchanged ? undefined : latest);
   }
 
   function update(form: DraftForm) {
     if (!store || latest === form || state.status === "stale" || state.status === "conflict") return;
     latest = form;
+    if (!original && state.status === "clean" && !hasNewDraftContent(form)) return;
     pending = true;
     publish({ status: "saving" });
     // Start immediately after an idle period, then coalesce continuous typing.

@@ -23,6 +23,17 @@ export type DraftForm = {
   attachments?: import("@/types/quotationAttachment").AttachmentDraft[];
 };
 
+// Generated IDs, blank lines, empty sections and selector defaults are not user content.
+export function hasNewDraftContent(form: DraftForm): boolean {
+  const text = [form.clientName, form.clientEmail, form.clientPhone, form.clientIdentificationNumber,
+    form.location, form.internalNotes, form.serviceDescription, form.scopeOfWork,
+    form.serviceConditions, form.paymentConditions];
+  if (form.selectedClientId || text.some(value => value?.trim())) return true;
+  if (form.items.some(item => item.description.trim() || item.unitPrice.trim() ||
+    (item.quantity.trim() && item.quantity.trim() !== "1"))) return true;
+  return !!form.attachments?.some(item => item.image || item.id || item.title?.trim() || item.description?.trim());
+}
+
 export type DraftData = { form: DraftForm; original?: ProformDetails };
 type SealedPhoto = { iv: Uint8Array<ArrayBuffer>; bytes: Blob };
 type RecordValue = {
@@ -97,7 +108,9 @@ async function readDraft(user: AuthUser, quoteId: string | undefined, withImages
     );
     data = JSON.parse(new TextDecoder().decode(bytes)) as DraftData;
     if (data.original?.id !== quoteId || !Array.isArray(data.form.items)) throw new Error("Invalid local draft");
-    if (withImages) {
+    // Older versions may have stored an empty new quote. Retain its revision for the next write.
+    if (!quoteId && !hasNewDraftContent(data.form)) data = undefined;
+    if (withImages && data) {
       for (const item of data.form.attachments ?? []) {
         if (item.image !== "indexeddb") continue;
         const sealed = record.photos?.[item.key];
@@ -166,7 +179,7 @@ async function readDraft(user: AuthUser, quoteId: string | undefined, withImages
     return result;
   }
 
-  return { data, savedAt: record?.savedAt, save };
+  return { data, savedAt: data ? record?.savedAt : undefined, save };
 }
 
 export function openDraft(user: AuthUser, quoteId?: string) {
@@ -186,7 +199,8 @@ export async function listDrafts(user: AuthUser) {
     const draft = await readDraft(user, quoteId ?? undefined, false).catch(() => null);
     if (draft?.data && draft.savedAt) {
       const { original } = draft.data;
-      summaries.push({ id: original?.id, number: original?.number, savedAt: draft.savedAt });
+      // Discard through this exact revision so a later edit in another tab wins.
+      summaries.push({ id: original?.id, number: original?.number, savedAt: draft.savedAt, discard: () => draft.save() });
     }
   }
   return summaries.sort((a, b) => b.savedAt - a.savedAt);
