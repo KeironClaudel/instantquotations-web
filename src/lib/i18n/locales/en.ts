@@ -144,6 +144,12 @@ export const en = {
   pages: {
     review: {
       title: "Orphaned files",
+      company: "My company",
+      companyIntro: "View files from your company found during the daily scan. Only platform administrators can decide which files to keep or delete.",
+      show: "View image",
+      hide: "Hide image",
+      loadingImage: "Loading image…",
+      previewError: "Unable to display the image. Reload the list to check if it is still available.",
       admin: "Platform administration",
       intro: "Review attachments across all companies. Scanning only refreshes the list. Files without a deletion request stay here until you keep them or approve removal after seven days.",
       scan: "Scan files",

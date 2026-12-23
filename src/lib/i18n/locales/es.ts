@@ -145,6 +145,12 @@ export const es = {
   pages: {
     review: {
       title: "Archivos huérfanos",
+      company: "Mi empresa",
+      companyIntro: "Aquí puedes ver los archivos de tu empresa detectados en la revisión diaria. Solo los administradores de plataforma pueden decidir qué conservar o eliminar.",
+      show: "Ver imagen",
+      hide: "Ocultar imagen",
+      loadingImage: "Cargando imagen…",
+      previewError: "No se pudo mostrar esta imagen. Recarga la lista para comprobar si sigue disponible.",
       admin: "Administración de plataforma",
       intro: "Revisa los adjuntos de todas las empresas. Buscar archivos solo actualiza la lista. Puedes conservar un archivo en cualquier momento. Si nadie solicitó borrarlo, necesitará tu autorización tras siete días desde su detección.",
       scan: "Buscar archivos",

@@ -27,7 +27,7 @@ export function AppShell() {
   const section = sections.find(({ to, end }) => end ? pathname === to : pathname.startsWith(to))?.key;
   const sectionName = section === "dashboard" ? (es ? "Resumen" : "Overview")
     : section ? t("components.appShell." + section)
-      : pathname === "/app/admin/attachments" ? t("pages.review.title")
+      : pathname === "/app/admin/attachments" || pathname === "/app/attachments" ? t("pages.review.title")
       : pathname.startsWith("/app/admin/") ? t("components.appShell.registerCompany")
         : t("components.appShell.completeSetup");
 
@@ -98,7 +98,7 @@ export function AppShell() {
               <strong>{user?.fullName}</strong><p className="app-section-copy">{companySettings.displayName}</p>
               <div className="flex gap-2 my-4"><LanguageSwitcher compact /><ThemeSwitcher compact /></div>
               {!setupComplete ? <Link className="app-button-secondary" to="/app/onboarding/company" onClick={closeMenu}>{t("components.appShell.completeSetup")}</Link> : null}
-              {user?.isPlatformAdmin ? <Link className="app-button-secondary" to="/app/admin/attachments" onClick={closeMenu}>{t("pages.review.title")}</Link> : null}
+              <Link className="app-button-secondary" to={user?.isPlatformAdmin ? "/app/admin/attachments" : "/app/attachments"} onClick={closeMenu}>{t("pages.review.title")}</Link>
               {user?.isPlatformAdmin ? <Link className="app-button-secondary" to="/app/admin/companies/new" onClick={closeMenu}>{t("components.appShell.registerCompany")}</Link> : null}
               <button type="button" className="app-button-secondary" onClick={() => void logout()}>{t("components.appShell.logout")}</button>
             </div>

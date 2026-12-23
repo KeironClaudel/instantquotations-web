@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/app/providers/useAuth";
 import { apiClient } from "@/lib/api/apiClient";
 import { isApiClientError } from "@/lib/api/apiErrors";
 
@@ -28,9 +30,44 @@ type ReviewPage = {
   pageSize: number;
 };
 
-const endpoint = "/api/admin/attachments";
+const companyEndpoint = "/api/company/attachments";
 
-export function AttachmentReviewPage() {
+function Preview({ file }: { file: ReviewFile }) {
+  const { t } = useTranslation();
+  const [src, setSrc] = useState("");
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let url = "";
+    apiClient.get<Blob>(companyEndpoint + "/" + file.id + "/preview", {
+      responseType: "blob", signal: controller.signal,
+    }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      url = URL.createObjectURL(data);
+      setSrc(url);
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [file.id]);
+
+  if (failed) return <p role="alert" className="app-feedback-warning">{t("pages.review.previewError")}</p>;
+  if (!src) return <p role="status">{t("pages.review.loadingImage")}</p>;
+  return <img src={src} alt={file.fileName} className="mx-auto max-h-[65vh] max-w-full rounded-lg object-contain"
+    onError={() => setFailed(true)} />;
+}
+
+export function AttachmentReviewPage({ admin = false }: { admin?: boolean }) {
+  const { user } = useAuth();
+  const global = admin && !!user?.isPlatformAdmin;
+  return <ReviewList key={[user?.userId, user?.companyId, global].join("/")} global={global} />;
+}
+
+function ReviewList({ global }: { global: boolean }) {
+  const endpoint = global ? "/api/admin/attachments" : companyEndpoint;
+  const [preview, setPreview] = useState<string>();
   const { t: translate, i18n } = useTranslation();
   const t = (key: string, values = {}) => translate("pages.review." + key, values);
   const date = (value?: string | null) => value ? new Date(value).toLocaleString(i18n.language, {
@@ -55,10 +92,11 @@ export function AttachmentReviewPage() {
       .catch(() => { if (!controller.signal.aborted) setError("failed"); })
       .finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();
-  }, []);
+  }, [endpoint]);
 
   async function refresh(page: number, operation?: { file: ReviewFile; action: Action } | "scan") {
-    if (busy) return;
+    if (busy || (operation && !global)) return;
+    setPreview(undefined);
     setBusy(true);
     setError("");
     setMessage("");
@@ -93,19 +131,22 @@ export function AttachmentReviewPage() {
     <div className="grid min-w-0 gap-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="app-page-badge">{t("admin")}</span>
+          <span className="app-page-badge">{t(global ? "admin" : "company")}</span>
           <h1 className="app-page-title">{t("title")}</h1>
-          <p className="app-page-copy">{t("intro")}</p>
+          <p className="app-page-copy">{t(global ? "intro" : "companyIntro")}</p>
         </div>
-        <button className="app-button-primary" disabled={busy} onClick={() => void refresh(1, "scan")}>{t("scan")}</button>
+        {global ? <div className="flex flex-wrap gap-2">
+          <Link to="/app/attachments" className="app-button-secondary">{t("company")}</Link>
+          <button className="app-button-primary" disabled={busy} onClick={() => void refresh(1, "scan")}>{t("scan")}</button>
+        </div> : <button className="app-button-secondary" disabled={busy} onClick={() => void refresh(1)}>{t("reload")}</button>}
       </header>
       {error && <div className="app-feedback-error" role="alert">
         {t(error)} <button className="underline" disabled={busy} onClick={() => void refresh(1)}>{t("reload")}</button>
       </div>}
       {(busy || message) && <p role="status" className="app-feedback-success">{t(busy ? "loading" : message)}</p>}
       {data && <>
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          {(["waiting", "pending", "blocked", "kept", "bytes"] as const).map(key => (
+        <dl className={global ? "grid grid-cols-2 gap-3 lg:grid-cols-5" : "grid grid-cols-2 gap-3 lg:grid-cols-4"}>
+          {(["waiting", "pending", "blocked", "kept", "bytes"] as const).filter(key => global || key !== "blocked").map(key => (
             <div key={key} className="app-card p-4">
               <dt className="app-section-copy">{t(key)}</dt>
               <dd className="text-xl font-bold">{key === "bytes" ? size(data.totals.bytes) : data.totals[key]}</dd>
@@ -129,8 +170,15 @@ export function AttachmentReviewPage() {
             {file.status === "pending" && <p className="app-section-copy">
               {t(file.origin === "admin" ? "authorized" : "removed")} {t("retry", { date: date(file.eligibleAt), count: file.attempts, last: date(file.lastAttempt) })}
             </p>}
-            {file.status === "review" && !file.canApprove && <p className="app-section-copy">{t("until", { date: date(file.eligibleAt) })}</p>}
-            {(file.status === "review" || file.status === "kept") && <div className="flex flex-wrap gap-3">
+            {!global && <>
+              <button className="app-button-secondary justify-self-start" aria-expanded={preview === file.id}
+                onClick={() => setPreview(preview === file.id ? undefined : file.id)}>
+                {t(preview === file.id ? "hide" : "show")}
+              </button>
+              {preview === file.id && <Preview file={file} />}
+            </>}
+            {global && file.status === "review" && !file.canApprove && <p className="app-section-copy">{t("until", { date: date(file.eligibleAt) })}</p>}
+            {global && (file.status === "review" || file.status === "kept") && <div className="flex flex-wrap gap-3">
               {file.status === "kept"
                 ? <button className="app-button-secondary" disabled={busy} onClick={() => decide(file, "reopen")}>{t("reopen")}</button>
                 : <button className="app-button-secondary" disabled={busy} onClick={() => decide(file, "keep")}>{t("keep")}</button>}

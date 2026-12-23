@@ -82,10 +82,14 @@ export const router = createBrowserRouter([
         element: <SettingsPage />,
       },
       {
+        path: "attachments",
+        element: <AttachmentReviewPage />,
+      },
+      {
         path: "admin/attachments",
         element: (
           <PlatformAdminRoute>
-            <AttachmentReviewPage />
+            <AttachmentReviewPage admin />
           </PlatformAdminRoute>
         ),
       },

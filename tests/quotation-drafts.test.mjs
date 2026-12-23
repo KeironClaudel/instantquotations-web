@@ -55,6 +55,14 @@ test("quotation recovery in the installed app shell", async (t) => {
         const path = req.url.split("?")[0].toLowerCase();
         res.setHeader("Content-Type", "application/json");
         res.setHeader("Cache-Control", "no-store");
+        if (path === "/company/attachments" && req.method === "GET") {
+          const totals = { count: 1, bytes: 1200, blocked: 0, kept: 0, pending: 0, waiting: 1 };
+          return res.end(JSON.stringify({ page: 1, pageSize: 25, totals, files: [{ ...reviewFile, canApprove: false }] }));
+        }
+        if (path === "/company/attachments/case1/preview") {
+          res.setHeader("Content-Type", "image/png");
+          return res.end(png);
+        }
         if (path === "/admin/attachments") {
           const files = [{ ...reviewFile, canApprove: reviewFile.status === "review" }, { ...reviewFile, id: "case2", status: "blocked" },
             { ...reviewFile, id: "case3", status: "review", canApprove: false }];
@@ -361,9 +369,28 @@ test("quotation recovery in the installed app shell", async (t) => {
 
   await page.goto("/app/admin/attachments");
   await page.waitForURL("**/app");
+  const button = name => page.getByRole("button", { name, exact: true });
+  const previousWrites = writes.length;
+  for (const role of ["Member", "Owner"]) {
+    user.role = role;
+    await page.goto("/app/proforms/quote1");
+    await button("Menú de cuenta").click();
+    await page.getByRole("link", { name: "Archivos huérfanos" }).click();
+    await page.waitForURL("**/app/attachments");
+    await button("Ver imagen").click();
+    const preview = page.getByRole("img", { name: reviewFile.fileName });
+    await preview.waitFor();
+    await preview.evaluate(image => image.decode());
+    await button("Ocultar imagen").click();
+    assert.equal(await preview.count(), 0);
+    for (const action of ["Buscar archivos", "Conservar", "Reabrir", "Autorizar eliminación"])
+      assert.equal(await button(action).count(), 0);
+    assert.equal(await page.getByText(/Podrás autorizar/).count(), 0);
+    assert.equal(await page.locator("article").count(), 1);
+    assert.equal(writes.length, previousWrites);
+  }
   user.isPlatformAdmin = true;
   await page.goto("/app/proforms/quote1");
-  const button = name => page.getByRole("button", { name, exact: true });
   await button("Menú de cuenta").click();
   await page.getByRole("link", { name: "Archivos huérfanos" }).click();
   await button("Buscar archivos").click();
