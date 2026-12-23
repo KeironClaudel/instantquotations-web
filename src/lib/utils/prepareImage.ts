@@ -1,5 +1,7 @@
 import type { AttachmentDraft, PreparationStage } from "@/types/quotationAttachment";
 
+export class PlanSizeError extends Error {}
+
 const invalid = () => new Error("Invalid image");
 
 function sourceDimensions(bytes: Uint8Array, mime: string) {
@@ -35,6 +37,7 @@ function sourceDimensions(bytes: Uint8Array, mime: string) {
 export async function prepareImage(
   file: File,
   report: (stage: PreparationStage, percent: number) => void,
+  original = false,
 ): Promise<Pick<AttachmentDraft, "image" | "sizeBytes" | "originalBytes">> {
   const extensions: Record<string, RegExp> = {
     "image/jpeg": /\.jpe?g$/i, "image/png": /\.png$/i, "image/webp": /\.webp$/i,
@@ -46,9 +49,10 @@ export async function prepareImage(
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
     if (bitmap.width * bitmap.height !== w * h) throw invalid();
-    report("compressing", 50);
+    report(original ? "preserving" : "compressing", 50);
+    const mime = original ? "image/png" : "image/jpeg";
     const canvas = document.createElement("canvas");
-    for (let edge = 1920; edge >= 600; edge = Math.floor(edge * 0.75)) {
+    for (let edge = original ? 16384 : 1920; edge >= 600; edge = Math.floor(edge * 0.75)) {
       const scale = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
       canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -57,9 +61,10 @@ export async function prepareImage(
       ctx.fillStyle = "white";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
-      if (!blob || blob.type !== "image/jpeg") throw invalid();
-      if (blob.size > 375_000) continue;
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, 0.88));
+      if (!blob || blob.type !== mime) throw invalid();
+      if (original && blob.size > 10 * 1024 * 1024) throw new PlanSizeError();
+      if (!original && blob.size > 375_000) continue;
       report("preview", 75);
       const image = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();

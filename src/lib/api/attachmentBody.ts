@@ -6,15 +6,18 @@ import type { CreateProformRequest } from "@/types/proform";
 export function attachmentBody(quotation: CreateProformRequest, attachments: AttachmentDraft[], version?: string) {
   const data = new FormData();
   let index = 0;
-  const entries = attachments.map(({ id, title, description, image }) => {
+  const entries = attachments.map(({ id, title, description, image, sectionId, key, keepOriginalResolution = false }) => {
     let fileIndex: number | undefined;
     if (image) {
       const raw = atob(image.slice(image.indexOf(",") + 1));
-      const bytes = Uint8Array.from(raw, (char) => char.charCodeAt(0));
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
       fileIndex = index++;
-      data.append("files", new Blob([bytes], { type: "image/jpeg" }), "photo-" + fileIndex + ".jpg");
+      const type = keepOriginalResolution ? "image/png" : "image/jpeg";
+      data.append("files", new Blob([bytes], { type }), "photo-" + fileIndex + (keepOriginalResolution ? ".png" : ".jpg"));
     }
-    return { id, title: title.trim(), description: description?.trim() || null, fileIndex };
+    return { id, sectionId: sectionId ?? id ?? key, keepOriginalResolution,
+      title: title.trim(), description: description?.trim() || null, fileIndex };
   });
   data.append("payload", JSON.stringify({ version, quotation, attachments: entries }));
   return data;

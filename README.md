@@ -97,7 +97,9 @@ El autoguardado no envía solicitudes. Al guardar manualmente, la copia se elimi
 
 En una cotización editable cualquier usuario de la empresa puede agregar imágenes. El creador puede modificar las páginas existentes. Para cotizaciones sin creador registrado esa gestión corresponde al propietario. La pestaña Adjuntos permite consultar las imágenes con la sesión activa. Los enlaces públicos al PDF incluyen las páginas anexas.
 
-La PWA convierte las imágenes a JPEG y conserva cada imagen nueva cifrada en IndexedDB hasta guardar o descartar. El borrador incluye los textos aunque estén incompletos. Para guardar una cotización con fotos nuevas hace falta conexión. La cola JSON no recibe imágenes. Las vistas previas de fotos ya guardadas se solicitan a la API y no se incluyen en la caché pública.
+Cada sección comparte título, descripción y modo de resolución. Las fotos se acomodan en el PDF con 14 puntos de separación. Activa **Mantener resolución original** antes de elegir los planos para guardar cada uno en una página independiente. Para cambiar el modo de una sección con imágenes, quítalas y selecciona los originales otra vez. Se admiten hasta 10 secciones y 20 imágenes por cotización, con 10 MiB por imagen y 25 MiB en total.
+
+La PWA prepara las fotografías en JPEG y los planos en PNG sin reducción de dimensiones. Conserva cada imagen nueva cifrada en IndexedDB hasta guardar o descartar. El borrador incluye los textos aunque estén incompletos. Para guardar una cotización con fotos nuevas hace falta conexión. La cola JSON no recibe imágenes. Las vistas previas de fotos ya guardadas se solicitan a la API y no se incluyen en la caché pública.
 
 La barra de preparación avanza al validar el formato y las dimensiones, decodificar, comprimir y generar la vista previa. El 100 % de esta barra indica que la imagen está lista en el dispositivo. Al guardar, la barra de subida usa los bytes enviados para calcular del 0 al 90 %. El 100 % requiere una respuesta satisfactoria de la API. La comprobación del formato en el navegador es independiente del antivirus opcional del servidor.
 
