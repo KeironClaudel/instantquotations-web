@@ -77,7 +77,7 @@ export function AppShell() {
               <span>{t("components.appShell.workspace")}</span><Icon name="arrow" /><strong>{sectionName}</strong>
             </div>
             <div className="workspace-tools">
-              <div className="desktop-utilities"><LanguageSwitcher compact /><ThemeSwitcher compact /></div>
+              <div className="desktop-utilities"><LanguageSwitcher /><ThemeSwitcher /></div>
               <button
                 ref={menuButton}
                 type="button"
@@ -97,7 +97,7 @@ export function AppShell() {
               }
             }}>
               <strong>{user?.fullName}</strong><p className="app-section-copy">{companySettings.displayName}</p>
-              <div className="flex gap-2 my-4"><LanguageSwitcher compact /><ThemeSwitcher compact /></div>
+              <div className="flex gap-2 my-4"><LanguageSwitcher /><ThemeSwitcher /></div>
               {canEditCompany && !setupComplete ? <Link className="app-button-secondary" to="/app/onboarding/company" onClick={closeMenu}>{t("components.appShell.completeSetup")}</Link> : null}
               <Link className="app-button-secondary" to={user?.isPlatformAdmin ? "/app/admin/attachments" : "/app/attachments"} onClick={closeMenu}>{t("pages.review.title")}</Link>
               {user?.isPlatformAdmin ? <Link className="app-button-secondary" to="/app/admin/companies/new" onClick={closeMenu}>{t("components.appShell.registerCompany")}</Link> : null}

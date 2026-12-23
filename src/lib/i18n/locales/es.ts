@@ -80,10 +80,12 @@ export const es = {
       setupNeedsAttention: "Requiere atención",
     },
     languageSwitcher: {
+      label: "Idioma",
       english: "Inglés",
       spanish: "Español",
     },
     themeSwitcher: {
+      label: "Tema",
       light: "Claro",
       dark: "Oscuro",
       switchToLight: "Cambiar a modo claro",

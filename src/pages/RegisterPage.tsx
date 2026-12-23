@@ -26,8 +26,8 @@ export function RegisterPage({ mode = "public" }: RegisterPageProps) {
       <div className="app-page-head text-center">
         {!isAdminMode ? (
           <div className="mb-4 flex justify-end gap-2">
-            <ThemeSwitcher compact />
-            <LanguageSwitcher compact />
+            <ThemeSwitcher />
+            <LanguageSwitcher />
           </div>
         ) : null}
 

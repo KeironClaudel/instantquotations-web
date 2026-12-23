@@ -389,9 +389,51 @@ body { color: var(--ip-text); font-family: Inter, "Segoe UI", system-ui, sans-se
 .preview-layout, .preview-content, .preview-stats > div, .preview-row { border-color: var(--workspace-hero-tint); }
 .preview-sidebar span:first-child, .preview-stats > div, .preview-row i { background: var(--workspace-illustration-surface); }
 html.dark .workspace-menu.app-card { background: var(--ip-surface-strong); }
-.theme-compact { color: var(--ip-text); background: var(--ip-primary-soft); }
-.theme-compact > span { color: inherit; }
-.theme-compact:hover { color: var(--ip-text); background: var(--ip-accent-soft); }
+.preference-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 44px);
+  flex: none;
+  position: relative;
+  border-radius: 999px;
+  background: var(--ip-surface-muted);
+  box-shadow: inset 0 0 0 1px var(--ip-border);
+  color: var(--ip-text-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+.preference-switch::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 4px);
+  border-radius: inherit;
+  background: var(--workspace-cta-bg);
+  box-shadow: 0 1px 3px #052f3426;
+  transition: transform 280ms cubic-bezier(.22,.8,.25,1), background-color 250ms ease;
+}
+.preference-switch[data-second="true"]::before { transform: translateX(100%); }
+.preference-switch label { position: relative; display: grid; place-items: center; height: 44px; }
+.preference-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.preference-switch span { display: flex; align-items: center; gap: 6px; transition: color 180ms ease; }
+.preference-switch svg { width: 18px; height: 18px; }
+.preference-switch input:hover + span { color: var(--ip-primary); }
+.preference-switch input:checked + span { color: var(--workspace-cta-text); }
+.preference-switch:has(input:focus-visible) { outline: 2px solid var(--workspace-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-changing, html.theme-changing :where(body, #root, #root *) {
+    transition: color 250ms ease, background-color 250ms ease, border-color 250ms ease, box-shadow 250ms ease;
+  }
+}
+@media (max-width: 430px) {
+  .password-auth-toolbar .brand-lockup > span:last-child {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+}
+@media (max-width: 374px) {
+  .auth-header .brand-lockup > span:last-child {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+}
 .quotation-editor { display: grid; gap: 16px; }
 .quotation-editor-main, .quotation-editor-summary, .quotation-editor-actions { display: grid; min-width: 0; gap: 16px; align-content: start; }
 .quotation-editor-actions { margin-top: 14px; }

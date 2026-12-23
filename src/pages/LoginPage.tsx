@@ -32,7 +32,7 @@ export function LoginPage() {
   return (
     <div className={`app-auth-shell login-shell ${showWelcome ? "show-welcome" : ""}`}>
       <div className="app-auth-frame">
-        <header className="auth-header"><BrandLink to="/login" /><div className="flex items-center gap-2"><LanguageSwitcher compact /><ThemeSwitcher compact /></div></header>
+        <header className="auth-header"><BrandLink to="/login" /><div className="flex items-center gap-2"><LanguageSwitcher /><ThemeSwitcher /></div></header>
         <div className="app-auth-split">
           <section className="app-auth-hero">
             <div className="app-page-badge border-white/20 bg-white/10 text-white">

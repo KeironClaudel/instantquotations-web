@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PropsWithChildren } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import { themeContext, type ThemeMode } from "@/app/providers/theme-context";
 
 const themeStorageKey = "instantproforms-theme";
@@ -28,9 +28,21 @@ function applyTheme(theme: ThemeMode) {
 export function ThemeProvider({ children }: PropsWithChildren) {
   const [theme, setThemeState] = useState<ThemeMode>(() => resolveInitialTheme());
 
-  useEffect(() => {
+  const previous = useRef(theme);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const animate = previous.current !== theme && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    previous.current = theme;
+    if (animate) root.classList.add("theme-changing");
     applyTheme(theme);
     window.localStorage.setItem(themeStorageKey, theme);
+    if (!animate) return;
+    const clear = () => root.classList.remove("theme-changing");
+    const timer = window.setTimeout(clear, 300);
+    return () => {
+      window.clearTimeout(timer);
+      clear();
+    };
   }, [theme]);
 
   const value = useMemo(

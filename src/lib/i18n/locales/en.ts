@@ -79,10 +79,12 @@ export const en = {
       setupNeedsAttention: "Needs attention",
     },
     languageSwitcher: {
+      label: "Language",
       english: "English",
       spanish: "Spanish",
     },
     themeSwitcher: {
+      label: "Theme",
       light: "Light",
       dark: "Dark",
       switchToLight: "Switch to light mode",

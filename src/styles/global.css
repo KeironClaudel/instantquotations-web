@@ -1069,10 +1069,6 @@ html.dark .app-page-badge { color: #a4ceff; background: #10294b; }
   .quotation-list-totals > div:not(:last-child), .quotation-list-totals > div:last-child > span:first-child { display: none; }
   .quotation-list-totals > div:last-child { border: 0; padding: 0; font-size: 13px; white-space: nowrap; }
 }
-.language-compact { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px; border: 1px solid var(--ip-border); border-radius: 24px; color: var(--ip-text); }
-.language-compact svg { width: 17px; height: 17px; }
-.language-compact select { width: 43px; background: transparent; font-size: 13px; cursor: pointer; border: 0; box-shadow: none; border-radius: 0; color: inherit; }
-.language-compact option { background: var(--ip-surface-strong); }
 .quotation-filters { overflow: hidden; }
 .filters-toggle { display: flex; align-items: center; gap: 12px; padding: 18px 20px; min-height: 56px; list-style: none; cursor: pointer; font-weight: 600; }
 .filters-toggle::-webkit-details-marker { display: none; }
@@ -1103,22 +1099,15 @@ html.dark .app-page-badge { color: #a4ceff; background: #10294b; }
 @media (max-width: 359px) {
   .client-fields { grid-template-columns: 1fr; }
 }
-.theme-compact { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #f4f7ff; }
-.theme-compact > span { background: transparent; color: #102342; box-shadow: none; }
 @media (max-width: 399px) {
   .login-shell { padding-left: 18px; padding-right: 18px; }
   .auth-header .brand-lockup { font-size: 12px; gap: 6px; }
   .auth-header .brand-mark { width: 30px; height: 32px; }
   .auth-header { gap: 6px; }
 }
-/* Opaque account menu and consistent native language control rendering. */
+/* Opaque account menu. */
 .workspace-menu.app-card { background: #ffffff; box-shadow: 0 18px 50px #14213d24; }
 html.dark .workspace-menu.app-card { background: #071527; }
-.language-compact { position: relative; }
-.language-compact select { appearance: none; -webkit-appearance: none; -moz-appearance: none; background-image: none; padding: 0 16px 0 2px; height: 30px; width: 43px; border: none; outline: none; }
-.language-compact:focus-within { outline: 2px solid var(--ip-primary); outline-offset: 3px; }
-.language-compact select:focus-visible { outline: none; }
-.language-compact .language-chevron { position: absolute; right: 8px; width: 13px; height: 13px; pointer-events: none; }
 .filter-page-size { max-width: 280px; }
 .filter-page-size label { display: grid; grid-template-columns: 1fr 90px; }
 .quotation-pagination { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--ip-border); }

@@ -9,7 +9,7 @@ export function PasswordPageLayout({ title, description, children }: { title: st
       <div className="app-auth-frame">
         <header className="password-auth-toolbar">
           <BrandLink to="/login" />
-          <div className="password-auth-controls"><LanguageSwitcher compact /><ThemeSwitcher compact /></div>
+          <div className="password-auth-controls"><LanguageSwitcher /><ThemeSwitcher /></div>
         </header>
         <section className="app-auth-card password-auth-card">
           <div>
