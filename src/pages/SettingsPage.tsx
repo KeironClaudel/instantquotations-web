@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "@/app/providers/useAuth";
 import { CompanyDocumentPreview } from "@/components/ui/CompanyDocumentPreview";
 import { PageLoader } from "@/components/ui/PageLoader";
 import { useTranslation } from "react-i18next";
@@ -5,6 +8,8 @@ import { useSettingsPage } from "@/hooks/pages/company/useSettingsPage";
 
 export function SettingsPage() {
   const { t } = useTranslation();
+  const owner = useAuth().user?.role === "Owner";
+  const { hash } = useLocation();
   const {
     companySettings,
     emailDeliveryStatus,
@@ -38,6 +43,11 @@ export function SettingsPage() {
   const emailDeliveryStatusLabel = t(`pages.settings.emailDeliveryStatus.${emailDeliveryStatus}.label`);
   const emailDeliveryStatusHelp = t(`pages.settings.emailDeliveryStatus.${emailDeliveryStatus}.help`);
 
+  useEffect(() => {
+    if (!isLoading && owner && hash === "#email-delivery")
+      document.getElementById("email-delivery")?.scrollIntoView();
+  }, [hash, isLoading, owner]);
+
   if (isLoading) {
     return <PageLoader variant="settings" message={t("pages.settings.loading")} />;
   }
@@ -56,6 +66,7 @@ export function SettingsPage() {
         <p className="app-page-copy max-w-2xl">
           {t("pages.settings.description")}
         </p>
+        {owner && <Link className="app-button-secondary mt-4" to="/app/settings/team">{t("pages.team.title")}</Link>}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.4fr_0.9fr]">
@@ -139,7 +150,7 @@ export function SettingsPage() {
             </div>
           </section>
 
-          <section className="app-card p-5 sm:p-6">
+          {owner && <section id="email-delivery" className="app-card scroll-mt-20 p-5 sm:p-6">
             <div className="mb-5 flex flex-wrap items-center gap-3">
               <h2 className="app-section-heading">
                 {t("pages.settings.emailDelivery")}
@@ -221,7 +232,7 @@ export function SettingsPage() {
                 />
               </div>
             </div>
-          </section>
+          </section>}
 
           <section className="app-card p-5 sm:p-6">
             <h2 className="mb-5 app-section-heading">

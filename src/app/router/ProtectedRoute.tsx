@@ -53,7 +53,12 @@ export function ProtectedRoute({ children }: PropsWithChildren) {
     );
   }
 
-  if (companySettingsSource === "remote" && !isSetupComplete && !isOnboardingRoute) {
+  const canEditCompany = user?.role === "Owner" || user?.role === "Admin";
+  if (!canEditCompany && (isOnboardingRoute || location.pathname.startsWith("/app/settings"))) {
+    return <Navigate to="/app" replace />;
+  }
+
+  if (canEditCompany && companySettingsSource === "remote" && !isSetupComplete && !isOnboardingRoute) {
     return <Navigate to="/app/onboarding/company" replace />;
   }
 

@@ -21,24 +21,8 @@ cleanupOutdatedCaches();
 clientsClaim();
 self.skipWaiting();
 
-registerRoute(
-  ({ request, url }) =>
-    request.method === "GET" &&
-    url.origin === apiOrigin &&
-    url.pathname === "/api/company-settings",
-  new StaleWhileRevalidate({
-    cacheName: "company-settings",
-    plugins: [
-      new CacheableResponsePlugin({
-        statuses: [0, 200],
-      }),
-      new ExpirationPlugin({
-        maxEntries: 1,
-        maxAgeSeconds: 10 * 60,
-      }),
-    ],
-  }),
-);
+// Settings are role-specific. Never serve a previous user's delivery settings.
+self.addEventListener("activate", event => event.waitUntil(caches.delete("company-settings")));
 
 registerRoute(
   ({ request, url }) => request.method === "GET" && url.origin === apiOrigin && url.pathname.startsWith("/api/"),

@@ -381,6 +381,7 @@ html.dark .quotation-editor-remove { color: #ffc6c9; }
   .workspace-content { margin-left: 0; }
   .workspace-header-inner { min-height: 58px; padding: 0 16px; }
   .app-main { padding: 20px 16px calc(82px + env(safe-area-inset-bottom)); }
+  .mobile-navigation:has(> :last-child:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mobile-navigation { display: grid; gap: 3px; padding: 3px 5px calc(3px + env(safe-area-inset-bottom)); border-radius: 0; border-inline: 0; background: var(--ip-surface-strong); }
   .mobile-nav-link { min-height: 53px; justify-content: center; gap: 2px; padding: 4px 0; border-radius: 8px; font-size: 11px; }
   .mobile-nav-link .app-icon { width: 18px; height: 18px; }

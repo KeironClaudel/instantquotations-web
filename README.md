@@ -103,6 +103,16 @@ La PWA prepara las fotografías en JPEG y los planos en PNG sin reducción de di
 
 La barra de preparación avanza al validar el formato y las dimensiones, decodificar, comprimir y generar la vista previa. El 100 % de esta barra indica que la imagen está lista en el dispositivo. Al guardar, la barra de subida usa los bytes enviados para calcular del 0 al 90 %. El 100 % requiere una respuesta satisfactoria de la API. La comprobación del formato en el navegador es independiente del antivirus opcional del servidor.
 
+## Usuarios y permisos
+
+Desde **Configuración → Usuarios y permisos**, el propietario invita a administradores o empleados, consulta usuarios e invitaciones, cambia roles y desactiva o reactiva cuentas. Los enlaces de un solo uso vencen en 48 horas. Reenviar invalida el enlace anterior. Si falla el envío comprueba el correo de la empresa y revisa la lista antes de reintentar.
+
+Los administradores pueden editar el perfil y el logo de la empresa. Los empleados trabajan con clientes y cotizaciones. El propietario mantiene el control del correo de envío, los usuarios y la autorización de eliminaciones en su empresa. Los cambios de rol y acceso invalidan las sesiones. La gestión del equipo requiere conexión y queda fuera de la cola de sincronización.
+
+La página pública `/accept-invitation` toma el token del fragmento y lo retira de la barra de direcciones. La persona invitada elige su nombre y contraseña y después inicia sesión con el correo invitado. Si cierra la página antes de terminar puede volver a abrir el enlace del correo.
+
+Ejecuta `npm run test:team` para probar los tres perfiles y la aceptación en navegador con una API simulada.
+
 ## Revisión de archivos huérfanos
 
 En **Menú de cuenta → Archivos huérfanos**, cualquier miembro activo puede consultar los archivos de su empresa (`/app/attachments`) y abrir una vista previa individual con **Ver imagen**. Los casos protegidos o sin empresa identificable se reservan para la revisión global.

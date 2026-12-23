@@ -23,6 +23,7 @@ export function AppShell() {
   const menuButton = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
   const es = i18n.resolvedLanguage?.startsWith("es");
+  const canEditCompany = user?.role === "Owner" || user?.role === "Admin";
   const setupComplete = companySettingsSource === "remote" && isCompanySetupComplete(companySettings);
   const section = sections.find(({ to, end }) => end ? pathname === to : pathname.startsWith(to))?.key;
   const sectionName = section === "dashboard" ? (es ? "Resumen" : "Overview")
@@ -38,7 +39,7 @@ export function AppShell() {
   function navigation(className: string, linkClass: string) {
     return (
       <nav className={className} aria-label={t("components.appShell.workspace")}>
-        {sections.map(({ to, key, icon, end }) => (
+        {sections.filter(section => section.key !== "settings" || canEditCompany).map(({ to, key, icon, end }) => (
           <NavLink key={to} to={to} end={end} className={linkClass} onClick={closeMenu}>
             <Icon name={icon} />
             <span>{key === "dashboard" ? (es ? "Resumen" : "Overview") : t("components.appShell." + key)}</span>
@@ -97,7 +98,7 @@ export function AppShell() {
             }}>
               <strong>{user?.fullName}</strong><p className="app-section-copy">{companySettings.displayName}</p>
               <div className="flex gap-2 my-4"><LanguageSwitcher compact /><ThemeSwitcher compact /></div>
-              {!setupComplete ? <Link className="app-button-secondary" to="/app/onboarding/company" onClick={closeMenu}>{t("components.appShell.completeSetup")}</Link> : null}
+              {canEditCompany && !setupComplete ? <Link className="app-button-secondary" to="/app/onboarding/company" onClick={closeMenu}>{t("components.appShell.completeSetup")}</Link> : null}
               <Link className="app-button-secondary" to={user?.isPlatformAdmin ? "/app/admin/attachments" : "/app/attachments"} onClick={closeMenu}>{t("pages.review.title")}</Link>
               {user?.isPlatformAdmin ? <Link className="app-button-secondary" to="/app/admin/companies/new" onClick={closeMenu}>{t("components.appShell.registerCompany")}</Link> : null}
               <button type="button" className="app-button-secondary" onClick={() => void logout()}>{t("components.appShell.logout")}</button>

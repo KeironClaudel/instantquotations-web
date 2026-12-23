@@ -8,6 +8,8 @@ import { RegisterPage } from "@/pages/RegisterPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { CompanyTeamPage } from "@/pages/CompanyTeamPage";
+import { AcceptInvitationPage } from "@/pages/AcceptInvitationPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { QuotationEditorPage } from "@/pages/EditProformPage";
 import { OnboardingCompanyPage } from "@/pages/OnboardingCompanyPage";
@@ -32,6 +34,10 @@ export const router = createBrowserRouter([
   {
     path: "/forgot-password",
     element: <ForgotPasswordPage />,
+  },
+  {
+    path: "/accept-invitation",
+    element: <AcceptInvitationPage />,
   },
   {
     path: "/reset-password",
@@ -76,6 +82,10 @@ export const router = createBrowserRouter([
       {
         path: "clients",
         element: <ClientsPage />,
+      },
+      {
+        path: "settings/team",
+        element: <CompanyTeamPage />,
       },
       {
         path: "settings",
