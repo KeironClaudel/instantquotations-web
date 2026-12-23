@@ -22,6 +22,8 @@ test("quotation recovery in the installed app shell", async (t) => {
   };
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
   const writes = [];
+  const reviewFile = { id: "case1", fileName: "1".repeat(32) + ".png", companyName: "Test", quoteNumber: "P-45",
+    firstSeen: "2026-01-02", eligibleAt: "2026-01-09", sizeBytes: 1200, attempts: 0, status: "review" };
   let fail = false;
   let disconnected = false;
   let holdUpload;
@@ -53,11 +55,24 @@ test("quotation recovery in the installed app shell", async (t) => {
         const path = req.url.split("?")[0].toLowerCase();
         res.setHeader("Content-Type", "application/json");
         res.setHeader("Cache-Control", "no-store");
+        if (path === "/admin/attachments") {
+          const files = [{ ...reviewFile, canApprove: reviewFile.status === "review" }, { ...reviewFile, id: "case2", status: "blocked" },
+            { ...reviewFile, id: "case3", status: "review", canApprove: false }];
+          const totals = { count: 3, bytes: 3600, blocked: 1, kept: 0, pending: 0, waiting: 1 };
+          totals[reviewFile.status === "review" ? "waiting" : reviewFile.status]++;
+          return res.end(JSON.stringify({ page: 1, pageSize: 25, totals, files }));
+        }
         if (req.method !== "GET") {
           let raw = "";
           for await (const chunk of req) raw += chunk;
           const multipart = req.headers["content-type"]?.startsWith("multipart/form-data");
           writes.push({ method: req.method, path, body: multipart ? raw : JSON.parse(raw || "{}") });
+          if (path.startsWith("/admin/attachments/")) {
+            const { action } = writes.at(-1).body;
+            if (action) reviewFile.status = { keep: "kept", reopen: "review", approve: "pending" }[action];
+            res.statusCode = 204;
+            return res.end();
+          }
           if (multipart) await holdUpload;
           if (fail) res.statusCode = 409;
           return res.end(JSON.stringify({ ...quote, proformId: quote.id }));
@@ -343,4 +358,30 @@ test("quotation recovery in the installed app shell", async (t) => {
   await page.waitForURL("**/proforms/quote1");
   assert.equal(writes.at(-1).path, "/proforms/quote1/with-attachments");
   assert.match(writes.at(-1).body, /photo1/);
+
+  await page.goto("/app/admin/attachments");
+  await page.waitForURL("**/app");
+  user.isPlatformAdmin = true;
+  await page.goto("/app/proforms/quote1");
+  const button = name => page.getByRole("button", { name, exact: true });
+  await button("Menú de cuenta").click();
+  await page.getByRole("link", { name: "Archivos huérfanos" }).click();
+  await button("Buscar archivos").click();
+  await page.getByText(/Revisión completada/).waitFor();
+  assert.equal(writes.at(-1).path, "/admin/attachments/scan");
+  await page.getByText(/borrado está bloqueado/).waitFor();
+  await page.getByText(/Podrás autorizar/).waitFor();
+  assert.equal(await button("Autorizar eliminación").count(), 1);
+  await button("Conservar").first().click();
+  await button("Reabrir").click();
+  const approve = button("Autorizar eliminación");
+  page.once("dialog", d => d.dismiss());
+  await approve.click();
+  assert.equal(writes.at(-1).body.action, "reopen");
+  page.once("dialog", d => d.accept());
+  await approve.click();
+  await page.getByText(/Eliminación autorizada. La tarea/).waitFor();
+  assert.deepEqual(writes.at(-1).body, { action: "approve", confirmId: "case1" });
+  assert.equal(await approve.count(), 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });

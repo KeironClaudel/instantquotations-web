@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProtectedRoute } from "@/app/router/ProtectedRoute";
 import { PlatformAdminRoute } from "@/app/router/PlatformAdminRoute";
+import { AttachmentReviewPage } from "@/pages/AttachmentReviewPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
@@ -79,6 +80,14 @@ export const router = createBrowserRouter([
       {
         path: "settings",
         element: <SettingsPage />,
+      },
+      {
+        path: "admin/attachments",
+        element: (
+          <PlatformAdminRoute>
+            <AttachmentReviewPage />
+          </PlatformAdminRoute>
+        ),
       },
       {
         path: "admin/companies/new",

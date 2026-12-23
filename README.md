@@ -103,6 +103,12 @@ La PWA prepara las fotografías en JPEG y los planos en PNG sin reducción de di
 
 La barra de preparación avanza al validar el formato y las dimensiones, decodificar, comprimir y generar la vista previa. El 100 % de esta barra indica que la imagen está lista en el dispositivo. Al guardar, la barra de subida usa los bytes enviados para calcular del 0 al 90 %. El 100 % requiere una respuesta satisfactoria de la API. La comprobación del formato en el navegador es independiente del antivirus opcional del servidor.
 
+## Revisión de archivos huérfanos
+
+En **Menú de cuenta → Archivos huérfanos** (`/app/admin/attachments`), los administradores de plataforma pueden consultar metadatos de todas las empresas. Se requiere conexión. La PWA no guarda la lista ni encola decisiones para enviarlas sin supervisión.
+
+**Buscar archivos** actualiza la lista sin borrar nada. Un objeto sin solicitud de borrado puede conservarse y reabrirse. Tras siete días desde su detección puede autorizarse la eliminación definitiva con confirmación individual. Los objetos protegidos quedan bloqueados. Los objetos en cola se verifican de nuevo al ejecutar la tarea diaria de Supabase.
+
 ## Deployment
 
 Vercel despliega el contenido generado por Vite. Mantener sincronizados:
